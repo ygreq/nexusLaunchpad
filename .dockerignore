@@ -1,0 +1,13 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.vscode
+.idea
+*.bat
+*.ps1
+*.exe
+*.ico
+Program.cs
+logs/
+launchers/

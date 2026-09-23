@@ -1,0 +1,46 @@
+# ==============================================================================
+# Nexus Launchpad — Docker Compose Configuration
+# Repository: https://github.com/ygreq/nexusLaunchpad
+# ==============================================================================
+services:
+  nexushub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/ygreq/nexushub:latest
+    container_name: nexushub
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3334}:3334"
+    volumes:
+      # Docker engine socket for container status, start/stop, and logs
+      - /var/run/docker.sock:/var/run/docker.sock
+      # OMV or Docker compose root directory
+      - ${COMPOSE_DIR:-/compose}:/compose:ro
+      # Optional: persistent host config override (uncomment if you want external config)
+      # - ./config.omv.yaml:/app/config.omv.yaml
+      # Application logs
+      - nexushub_logs:/app/logs
+    environment:
+      - TZ=${TZ:-Europe/Bucharest}
+      - PORT=3334
+      - NEXUSHUB_PROVIDER=docker
+      - NEXUSHUB_CONFIG=/app/config.omv.yaml
+      - DOCKER_SOCK=/var/run/docker.sock
+      - COMPOSE_DIR=/compose
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - global_net
+
+volumes:
+  nexushub_logs:
+    driver: local
+
+networks:
+  global_net:
+    name: my_global_network
+    external: true

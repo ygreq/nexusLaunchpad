@@ -1,0 +1,12 @@
+# dependencies
+node_modules/
+
+# captured console logs (regenerated at runtime)
+logs/
+*.log
+cli command*.md
+
+# Local instance configuration (contains private paths & local workstation scripts)
+config.yaml
+config.yml
+config.json

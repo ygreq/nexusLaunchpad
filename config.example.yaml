@@ -1,0 +1,82 @@
+title: Nexus Launchpad
+subtitle: Workstation Command Center
+node: "Workstation (GPU · 32GB)"
+port: 3333
+refreshIntervalMs: 4000
+categories:
+  - id: ai
+    name: AI & Inference
+    icon: cpu
+    description: Local LLM inference engines and models
+  - id: agents
+    name: Agentic Tools
+    icon: bot
+    description: Autonomous agents and developer coding assistants
+  - id: workspace
+    name: Workspace & Tools
+    icon: layout-grid
+    description: Daily driver development apps, monitors, and dashboards
+  - id: creative
+    name: Creative Suite
+    icon: palette
+    description: Diffusion models, visual canvases, and generative tools
+
+services:
+  - id: ollama
+    name: Ollama Local
+    category: ai
+    icon: brain
+    logo: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/ollama.png"
+    projectUrl: "https://ollama.com"
+    description: Local LLM inference runtime engine (llama3, mistral, gemma)
+    port: 11434
+    url: http://localhost:11434
+    startCmd: "ollama serve"
+    tags: [LLM, Port 11434, CUDA]
+
+  - id: open-webui
+    name: Open WebUI
+    category: ai
+    icon: message-square
+    logo: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/open-webui.png"
+    projectUrl: "https://openwebui.com"
+    description: User-friendly chat interface for local LLMs
+    port: 3000
+    url: http://localhost:3000
+    tags: [Chat, Web, Port 3000]
+
+  - id: comfy
+    name: ComfyUI Desktop
+    category: creative
+    icon: layers
+    logo: /logos/comfy.svg
+    projectUrl: "https://github.com/comfyanonymous/ComfyUI"
+    description: Node-based diffusion GUI for SDXL, Flux.1 & ControlNet
+    port: 8188
+    url: http://localhost:8188
+    startCmd: "C:\\Apps\\ComfyUI\\run_nvidia_gpu.bat"
+    cwd: "C:\\Apps\\ComfyUI"
+    tags: [Diffusion, Port 8188, CUDA]
+
+  - id: devboard
+    name: DevBoard
+    category: workspace
+    icon: layout-kanban
+    logo: /logos/devboard.svg
+    description: Local Kanban board & sprint task tracking
+    port: 5174
+    url: http://localhost:5174
+    tags: [Kanban, Port 5174]
+
+  - id: calibrecompanion
+    name: CalibreCompanion
+    category: workspace
+    icon: book-open
+    logo: /logos/calibrecompanion.png
+    projectUrl: "https://github.com/ygreq/nexusLaunchpad"
+    description: DAM & asset companion for 3D models, textures, comics & books
+    port: 8000
+    url: http://localhost:8000
+    startCmd: "C:\\Apps\\CalibreCompanion\\start.bat"
+    cwd: "C:\\Apps\\CalibreCompanion"
+    tags: [Calibre, DAM, Port 8000]
