@@ -1,5 +1,5 @@
 /**
- * NexusHub shared engine — adapters/docker.js
+ * NexusLaunchpad shared engine — adapters/docker.js
  * OMV provider: Docker Engine via unix socket, zero dependencies.
  *
  * Service schema (config.omv.yaml):
@@ -38,7 +38,7 @@ function rawSockRequest(method, fullPath, body = null) {
       res.on('end', () => resolve({ status: res.statusCode, body: data }));
     });
     req.on('error', (err) => {
-      console.error(`[NexusHub/docker] Socket error on ${method} ${fullPath}:`, err.message);
+      console.error(`[NexusLaunchpad/docker] Socket error on ${method} ${fullPath}:`, err.message);
       reject(err);
     });
     if (body) req.write(JSON.stringify(body));
@@ -54,12 +54,12 @@ async function getApiPrefix() {
       const parsed = JSON.parse(res.body || '{}');
       if (parsed.ApiVersion) {
         negotiatedApiPrefix = `/v${parsed.ApiVersion}`;
-        console.log(`[NexusHub/docker] Connected to Docker socket (${SOCK}). Daemon API: ${negotiatedApiPrefix}`);
+        console.log(`[NexusLaunchpad/docker] Connected to Docker socket (${SOCK}). Daemon API: ${negotiatedApiPrefix}`);
         return negotiatedApiPrefix;
       }
     }
   } catch (err) {
-    console.warn(`[NexusHub/docker] /version check failed (${err.message}). Falling back to unversioned API.`);
+    console.warn(`[NexusLaunchpad/docker] /version check failed (${err.message}). Falling back to unversioned API.`);
   }
   negotiatedApiPrefix = '';
   return negotiatedApiPrefix;
@@ -72,7 +72,7 @@ async function sockRequest(method, apiPath, body = null, query = '') {
     let r = await rawSockRequest(method, fullPath, body);
     // If versioned request failed with 400 (e.g. version mismatch), retry unversioned
     if (r.status === 400 && prefix !== '') {
-      console.warn(`[NexusHub/docker] Request ${fullPath} got 400. Retrying unversioned: ${apiPath}${query}`);
+      console.warn(`[NexusLaunchpad/docker] Request ${fullPath} got 400. Retrying unversioned: ${apiPath}${query}`);
       negotiatedApiPrefix = '';
       fullPath = `${apiPath}${query}`;
       r = await rawSockRequest(method, fullPath, body);
@@ -92,12 +92,12 @@ async function listContainers() {
   try {
     const r = await sockRequest('GET', '/containers/json', null, '?all=1');
     if (r.status !== 200) {
-      console.error(`[NexusHub/docker] /containers/json status ${r.status}: ${r.body}`);
+      console.error(`[NexusLaunchpad/docker] /containers/json status ${r.status}: ${r.body}`);
       return [];
     }
     return JSON.parse(r.body || '[]');
   } catch (e) {
-    console.error(`[NexusHub/docker] Failed to list containers from ${SOCK}:`, e.message);
+    console.error(`[NexusLaunchpad/docker] Failed to list containers from ${SOCK}:`, e.message);
     return [];
   }
 }

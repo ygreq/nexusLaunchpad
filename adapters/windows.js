@@ -1,5 +1,5 @@
 /**
- * NexusHub shared engine — adapters/windows.js
+ * NexusLaunchpad shared engine — adapters/windows.js
  * Desktop provider: .bat / .exe / npm services on Windows.
  * Extracted verbatim from server.js so desktop behaviour is unchanged.
  * server.js now requires this file instead of inlining these functions.
@@ -47,10 +47,10 @@ function startService(service, hubRoot) {
       const logsDir = path.join(hubRoot, 'logs');
       fs.mkdirSync(logsDir, { recursive: true });
       const logFile = path.join(logsDir, `${service.id}.log`);
-      fs.writeFileSync(logFile, `[NexusHub] Starting ${service.name} at ${new Date().toISOString()}\r\n`, 'utf8');
+      fs.writeFileSync(logFile, `[NexusLaunchpad] Starting ${service.name} at ${new Date().toISOString()}\r\n`, 'utf8');
       const isBat = startCmd.toLowerCase().endsWith('.bat') || startCmd.toLowerCase().endsWith('.cmd');
       const inner = isBat ? `call "${startCmd}"` : `"${startCmd}"`;
-      console.log(`[NexusHub] Spawning hidden: ${inner} in ${cwd} (log: ${logFile})`);
+      console.log(`[NexusLaunchpad] Spawning hidden: ${inner} in ${cwd} (log: ${logFile})`);
       exec(`cmd.exe /d /c "${inner} > "${logFile}" 2>&1"`, { cwd, windowsHide: true });
       return { success: true, message: `Started ${service.name} (hidden, see Console)` };
     } catch (e) {
@@ -63,9 +63,9 @@ function startService(service, hubRoot) {
   } else {
     cmdLine = `start "${title}" /d "${cwd}" cmd.exe /c "${startCmd}"`;
   }
-  console.log(`[NexusHub] Spawning: ${cmdLine} in ${cwd}`);
+  console.log(`[NexusLaunchpad] Spawning: ${cmdLine} in ${cwd}`);
   exec(cmdLine, { cwd, windowsHide: false }, (err) => {
-    if (err) console.error(`[NexusHub] Failed to launch ${service.name}:`, err.message);
+    if (err) console.error(`[NexusLaunchpad] Failed to launch ${service.name}:`, err.message);
   });
   return { success: true, message: `Started ${service.name}` };
 }
@@ -193,7 +193,7 @@ async function stopService(service) {
     const cwd = expandEnv(rawCwd);
     const stopCmd = expandEnv(service.stopCmd);
     const cmdLine = `start "" /b /d "${cwd}" call "${stopCmd}"`;
-    console.log(`[NexusHub] Running stop command for ${service.name}: ${cmdLine}`);
+    console.log(`[NexusLaunchpad] Running stop command for ${service.name}: ${cmdLine}`);
     exec(cmdLine, { cwd });
     return { success: true, message: `Executed stop script for ${service.name}` };
   }
@@ -226,7 +226,7 @@ async function stopRivalEngines(service, allServices) {
     try {
       const r = await stopService(other);
       if (r.success) stopped.push(other.name);
-    } catch (e) { console.error(`[NexusHub] Failed to stop rival ${other.name}:`, e.message); }
+    } catch (e) { console.error(`[NexusLaunchpad] Failed to stop rival ${other.name}:`, e.message); }
   }
   return stopped;
 }

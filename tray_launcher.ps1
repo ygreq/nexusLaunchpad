@@ -49,7 +49,7 @@ try {
 
 # Create System Tray Icon with 🚀 Rocket Icon
 $trayIcon = New-Object System.Windows.Forms.NotifyIcon
-$icoPath = Join-Path $scriptDir "NexusHub.ico"
+$icoPath = Join-Path $scriptDir "NexusLaunchpad.ico"
 
 if (Test-Path $icoPath) {
     $trayIcon.Icon = New-Object System.Drawing.Icon($icoPath)

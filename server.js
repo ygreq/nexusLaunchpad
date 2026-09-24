@@ -83,10 +83,10 @@ function startService(service) {
       const logsDir = path.join(__dirname, 'logs');
       fs.mkdirSync(logsDir, { recursive: true });
       const logFile = path.join(logsDir, `${service.id}.log`);
-      fs.writeFileSync(logFile, `[NexusHub] Starting ${service.name} at ${new Date().toISOString()}\r\n`, 'utf8');
+      fs.writeFileSync(logFile, `[NexusLaunchpad] Starting ${service.name} at ${new Date().toISOString()}\r\n`, 'utf8');
       const isBat = startCmd.toLowerCase().endsWith('.bat') || startCmd.toLowerCase().endsWith('.cmd');
       const inner = isBat ? `call "${startCmd}"` : `"${startCmd}"`;
-      console.log(`[NexusHub] Spawning hidden: ${inner} in ${cwd} (log: ${logFile})`);
+      console.log(`[NexusLaunchpad] Spawning hidden: ${inner} in ${cwd} (log: ${logFile})`);
       exec(`cmd.exe /d /c "${inner} > "${logFile}" 2>&1"`, { cwd, windowsHide: true });
       return { success: true, message: `Started ${service.name} (hidden, see Console)` };
     } catch (e) {
@@ -101,10 +101,10 @@ function startService(service) {
     cmdLine = `start "${title}" /d "${cwd}" cmd.exe /c "${startCmd}"`;
   }
 
-  console.log(`[NexusHub] Spawning: ${cmdLine} in ${cwd}`);
+  console.log(`[NexusLaunchpad] Spawning: ${cmdLine} in ${cwd}`);
   exec(cmdLine, { cwd, windowsHide: false }, (err) => {
     if (err) {
-      console.error(`[NexusHub] Failed to launch ${service.name}:`, err.message);
+      console.error(`[NexusLaunchpad] Failed to launch ${service.name}:`, err.message);
     }
   });
 
@@ -286,7 +286,7 @@ function openWhenOnline(service) {
     }
     let st = await checkPort(service.port, host, 500);
     if (!st.online) {
-      console.log(`[NexusHub] ${service.name} port ${service.port} never came online, not opening browser`);
+      console.log(`[NexusLaunchpad] ${service.name} port ${service.port} never came online, not opening browser`);
       return;
     }
     // Port answers — now wait until HTTP serves (max ~30s), then open once.
@@ -296,10 +296,10 @@ function openWhenOnline(service) {
     }
     st = await checkPort(service.port, host, 500);
     if (st.online) {
-      console.log(`[NexusHub] Opening ${service.name}: ${service.url}`);
+      console.log(`[NexusLaunchpad] Opening ${service.name}: ${service.url}`);
       tryOpen();
     } else {
-      console.log(`[NexusHub] ${service.name} port ${service.port} went away, not opening browser`);
+      console.log(`[NexusLaunchpad] ${service.name} port ${service.port} went away, not opening browser`);
     }
   })();
 }
@@ -311,7 +311,7 @@ async function stopService(service) {
     const cwd = expandEnv(rawCwd);
     const stopCmd = expandEnv(service.stopCmd);
     const cmdLine = `start "" /b /d "${cwd}" call "${stopCmd}"`;
-    console.log(`[NexusHub] Running stop command for ${service.name}: ${cmdLine}`);
+    console.log(`[NexusLaunchpad] Running stop command for ${service.name}: ${cmdLine}`);
     exec(cmdLine, { cwd });
     return { success: true, message: `Executed stop script for ${service.name}` };
   }
@@ -360,10 +360,10 @@ async function stopRivalEngines(service, allServices) {
     if (!online) continue;
     try {
       const r = await stopService(other);
-      console.log(`[NexusHub] Exclusive inference: stopped ${other.name}: ${r.message}`);
+      console.log(`[NexusLaunchpad] Exclusive inference: stopped ${other.name}: ${r.message}`);
       if (r.success) stopped.push(other.name);
     } catch (e) {
-      console.error(`[NexusHub] Failed to stop rival engine ${other.name}:`, e.message);
+      console.error(`[NexusLaunchpad] Failed to stop rival engine ${other.name}:`, e.message);
     }
   }
   return stopped;
@@ -732,7 +732,7 @@ const server = http.createServer(async (req, res) => {
 
     const removed = config.services.splice(index, 1)[0];
     saveConfig(config);
-    console.log(`[NexusHub] Deleted service: ${removed.name} (${removed.id})`);
+    console.log(`[NexusLaunchpad] Deleted service: ${removed.name} (${removed.id})`);
     return sendJson({ success: true, message: `Deleted ${removed.name}`, service: removed });
   }
 
@@ -754,7 +754,7 @@ const server = http.createServer(async (req, res) => {
     const from = service.category;
     service.category = body.category;
     saveConfig(config);
-    console.log(`[NexusHub] Moved service: ${service.name} (${from} -> ${body.category})`);
+    console.log(`[NexusLaunchpad] Moved service: ${service.name} (${from} -> ${body.category})`);
     return sendJson({ success: true, message: `Moved ${service.name}`, from, to: body.category });
   }
 
@@ -779,7 +779,7 @@ const server = http.createServer(async (req, res) => {
     let k = 0;
     config.services = config.services.map((s) => (s.category === body.category ? mine[k++] : s));
     saveConfig(config);
-    console.log(`[NexusHub] Reordered category ${body.category}: ${wanted.join(', ')}`);
+    console.log(`[NexusLaunchpad] Reordered category ${body.category}: ${wanted.join(', ')}`);
     return sendJson({ success: true, message: 'Order saved', order: wanted });
   }
 
@@ -803,7 +803,7 @@ const server = http.createServer(async (req, res) => {
     };
     config.categories.push(category);
     saveConfig(config);
-    console.log(`[NexusHub] Added category: ${category.name} (${category.id})`);
+    console.log(`[NexusLaunchpad] Added category: ${category.name} (${category.id})`);
     return sendJson({ success: true, category });
   }
 
@@ -822,7 +822,7 @@ const server = http.createServer(async (req, res) => {
     }
     service.name = String(body.name).trim();
     saveConfig(config);
-    console.log(`[NexusHub] Renamed service ${serviceId} -> ${service.name}`);
+    console.log(`[NexusLaunchpad] Renamed service ${serviceId} -> ${service.name}`);
     return sendJson({ success: true, service });
   }
 
@@ -857,7 +857,7 @@ const server = http.createServer(async (req, res) => {
     if (body.icon) cat.icon = body.icon;
     if (body.description !== undefined) cat.description = String(body.description);
     saveConfig(config);
-    console.log(`[NexusHub] Renamed category ${catId} -> ${cat.name}`);
+    console.log(`[NexusLaunchpad] Renamed category ${catId} -> ${cat.name}`);
     return sendJson({ success: true, category: cat });
   }
 
@@ -886,7 +886,7 @@ const server = http.createServer(async (req, res) => {
 
     const removed = config.categories.splice(index, 1)[0];
     saveConfig(config);
-    console.log(`[NexusHub] Deleted category: ${removed.name} (${removed.id}), moved ${inCat.length} service(s)`);
+    console.log(`[NexusLaunchpad] Deleted category: ${removed.name} (${removed.id}), moved ${inCat.length} service(s)`);
     return sendJson({ success: true, message: `Deleted category ${removed.name}`, category: removed, moved: inCat.length });
   }
 

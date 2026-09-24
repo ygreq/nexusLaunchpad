@@ -1556,7 +1556,7 @@
 
     function handleDragStart(e, serviceId) {
       draggedServiceId = serviceId;
-      e.dataTransfer.setData('application/x-nexushub-service', serviceId);
+      e.dataTransfer.setData('application/x-nexuslaunchpad-service', serviceId);
       e.dataTransfer.setData('text/plain', serviceId);
       e.dataTransfer.effectAllowed = 'move';
       const card = e.currentTarget.closest('.glass-card');
@@ -1566,7 +1566,7 @@
 
     function dragStart(e, serviceId) {
       draggedServiceId = serviceId;
-      e.dataTransfer.setData('application/x-nexushub-service', serviceId);
+      e.dataTransfer.setData('application/x-nexuslaunchpad-service', serviceId);
       e.dataTransfer.setData('text/plain', serviceId);
       e.dataTransfer.effectAllowed = 'move';
       const card = e.currentTarget;
@@ -1846,7 +1846,7 @@
     function tabDragStart(e, catId) {
       // Ignore when the drag starts on a service card (nested safety)
       draggedCatId = catId;
-      e.dataTransfer.setData('application/x-nexushub-category', catId);
+      e.dataTransfer.setData('application/x-nexuslaunchpad-category', catId);
       e.dataTransfer.effectAllowed = 'move';
       e.stopPropagation();
     }
@@ -1856,12 +1856,12 @@
       e.stopPropagation();
       e.currentTarget.classList.remove('drag-over');
       // Service card dropped on tab -> move service
-      const svcData = e.dataTransfer.getData('application/x-nexushub-service');
+      const svcData = e.dataTransfer.getData('application/x-nexuslaunchpad-service') || e.dataTransfer.getData('application/x-nexushub-service');
       if (svcData || draggedServiceId) {
         return dropOnCategory(e, targetCatId);
       }
       // Category tab dropped on tab -> reorder
-      const srcId = e.dataTransfer.getData('application/x-nexushub-category') || draggedCatId;
+      const srcId = e.dataTransfer.getData('application/x-nexuslaunchpad-category') || e.dataTransfer.getData('application/x-nexushub-category') || draggedCatId;
       draggedCatId = null;
       if (!srcId || srcId === targetCatId) return;
       const ids = appConfig.categories.map(c => c.id);

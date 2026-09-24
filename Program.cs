@@ -16,7 +16,11 @@ namespace NexusLaunchpad
             string appDir = baseDir;
             if (!File.Exists(Path.Combine(appDir, "server.js")))
             {
-                if (File.Exists(Path.Combine(baseDir, "nexusLaunchpad", "server.js")))
+                if (File.Exists(Path.Combine(baseDir, "NexusLaunchpad", "server.js")))
+                {
+                    appDir = Path.Combine(baseDir, "NexusLaunchpad");
+                }
+                else if (File.Exists(Path.Combine(baseDir, "nexusLaunchpad", "server.js")))
                 {
                     appDir = Path.Combine(baseDir, "nexusLaunchpad");
                 }

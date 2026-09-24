@@ -41,7 +41,7 @@ Nexus Launchpad auto-detects its environment via the `NEXUSHUB_PROVIDER` switch 
 ## 🖥️ Workstation Quick Launch (Windows)
 
 1. **System Tray Launch**:
-   Run `start_tray.bat` or launch `NexusLaunchpad.exe` (or `NexusHub.exe`). It nests in your Windows system tray with quick-access controls and launches in your preferred browser (Brave, Chrome, or optimized Edge).
+   Run `start_tray.bat` or launch `NexusLaunchpad.exe`. It nests in your Windows system tray with quick-access controls and launches in your preferred browser (Brave, Chrome, or optimized Edge).
 2. **Terminal Launch**:
    ```cmd
    cd C:\path\to\nexusLaunchpad
