@@ -1,8 +1,12 @@
 title: Nexus Launchpad
-subtitle: Workstation Command Center
+subtitle: Unified Workstation & Homelab Command Center
 node: "Workstation (GPU · 32GB)"
 port: 3333
 refreshIntervalMs: 4000
+# Optional service settings:
+#   hidden: true/false   # Run headless in background (default false = visible CMD window)
+#   autoOpen: true/false # Automatically open URL in browser when service starts
+#   cwd: path            # Supports Windows %ENV_VARS% (e.g. %LOCALAPPDATA%)
 categories:
   - id: ai
     name: AI & Inference

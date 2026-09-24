@@ -32,11 +32,15 @@ function killPort(port) {
   });
 }
 
+const expandEnv = (str) => (typeof str === 'string' ? str.replace(/%([^%]+)%/g, (_, n) => process.env[n] || _) : str);
+
 function startService(service, hubRoot) {
   if (!service.startCmd) {
     return { success: false, message: 'No start command defined for this service.' };
   }
-  const cwd = service.cwd || (service.startCmd.includes('\\') ? path.dirname(service.startCmd) : process.cwd());
+  const rawCwd = service.cwd || (service.startCmd.includes('\\') ? path.dirname(service.startCmd) : process.cwd());
+  const cwd = expandEnv(rawCwd);
+  const startCmd = expandEnv(service.startCmd);
   const title = (service.name || 'Service').replace(/["^]/g, '');
   if (service.hidden === true) {
     try {
@@ -44,8 +48,8 @@ function startService(service, hubRoot) {
       fs.mkdirSync(logsDir, { recursive: true });
       const logFile = path.join(logsDir, `${service.id}.log`);
       fs.writeFileSync(logFile, `[NexusHub] Starting ${service.name} at ${new Date().toISOString()}\r\n`, 'utf8');
-      const isBat = service.startCmd.toLowerCase().endsWith('.bat') || service.startCmd.toLowerCase().endsWith('.cmd');
-      const inner = isBat ? `call "${service.startCmd}"` : `"${service.startCmd}"`;
+      const isBat = startCmd.toLowerCase().endsWith('.bat') || startCmd.toLowerCase().endsWith('.cmd');
+      const inner = isBat ? `call "${startCmd}"` : `"${startCmd}"`;
       console.log(`[NexusHub] Spawning hidden: ${inner} in ${cwd} (log: ${logFile})`);
       exec(`cmd.exe /d /c "${inner} > "${logFile}" 2>&1"`, { cwd, windowsHide: true });
       return { success: true, message: `Started ${service.name} (hidden, see Console)` };
@@ -54,10 +58,10 @@ function startService(service, hubRoot) {
     }
   }
   let cmdLine;
-  if (service.startCmd.toLowerCase().endsWith('.bat') || service.startCmd.toLowerCase().endsWith('.cmd')) {
-    cmdLine = `start "${title}" /d "${cwd}" call "${service.startCmd}"`;
+  if (startCmd.toLowerCase().endsWith('.bat') || startCmd.toLowerCase().endsWith('.cmd')) {
+    cmdLine = `start "${title}" /d "${cwd}" call "${startCmd}"`;
   } else {
-    cmdLine = `start "${title}" /d "${cwd}" cmd.exe /c "${service.startCmd}"`;
+    cmdLine = `start "${title}" /d "${cwd}" cmd.exe /c "${startCmd}"`;
   }
   console.log(`[NexusHub] Spawning: ${cmdLine} in ${cwd}`);
   exec(cmdLine, { cwd, windowsHide: false }, (err) => {
@@ -185,8 +189,10 @@ async function killPids(pids) {
 
 async function stopService(service) {
   if (service.stopCmd) {
-    const cwd = service.cwd || path.dirname(service.stopCmd);
-    const cmdLine = `start "" /b /d "${cwd}" call "${service.stopCmd}"`;
+    const rawCwd = service.cwd || path.dirname(service.stopCmd);
+    const cwd = expandEnv(rawCwd);
+    const stopCmd = expandEnv(service.stopCmd);
+    const cmdLine = `start "" /b /d "${cwd}" call "${stopCmd}"`;
     console.log(`[NexusHub] Running stop command for ${service.name}: ${cmdLine}`);
     exec(cmdLine, { cwd });
     return { success: true, message: `Executed stop script for ${service.name}` };
