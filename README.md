@@ -19,6 +19,8 @@ Nexus Launchpad auto-detects its environment via the `NEXUSHUB_PROVIDER` switch 
 ## 🌟 Key Features
 
 ### 🎛️ Full Interface Customization & In-Browser Editing
+- **Individual App Editing**: Edit any service card individually — click the sliders icon (`🎚️`) on any card's action bar to open the full Edit Modal to update name, category, description, ports, URLs, commands, working directory, logos, tags, and runtime flags (`hidden`, `autoOpen`, `exclusive`).
+- **Quick Inline Description Editing**: Click directly on any app card's description (or the `+ Add description...` placeholder if empty) to edit and save descriptions inline with instant auto-save and zero page reloads.
 - **Add Tabs Directly from the UI**: Click the `+` button in the tabs bar to create new categories on the fly with custom Lucide icons.
 - **Drag & Drop Organization**: Easily drag and drop service cards between categories or drag tabs to reorder navigation in real-time.
 - **In-Place Editing**: Rename services and manage categories directly with one click.
@@ -40,8 +42,8 @@ Nexus Launchpad auto-detects its environment via the `NEXUSHUB_PROVIDER` switch 
 
 ## 🖥️ Workstation Quick Launch (Windows)
 
-1. **System Tray Launch**:
-   Run `start_tray.bat` or launch `NexusLaunchpad.exe`. It nests in your Windows system tray with quick-access controls and launches in your preferred browser (Brave, Chrome, or optimized Edge).
+1. **Desktop Application Launch**:
+   Launch `NexusLaunchpad.exe` (or `start_tray.bat`). It runs as a true native Windows desktop application with an embedded WebView2 runtime, custom window controls, taskbar pinning support, and an integrated system tray companion.
 2. **Terminal Launch**:
    ```cmd
    cd C:\path\to\nexusLaunchpad
@@ -104,10 +106,40 @@ services:
     description: DAM & asset companion for 3D models, textures, comics & books
     port: 8000
     url: http://localhost:8000
+    autoOpen: false
     startCmd: C:\Apps\CalibreCompanion\LaunchCalibreCompanion.bat
     cwd: C:\Apps\CalibreCompanion
     tags: [Calibre, DAM, Port 8000]
 ```
+
+### ⚙️ Service Directives & Options Reference
+
+Each entry in the `services:` list accepts the following configuration properties:
+
+| Directive | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `string` | *(required)* | Unique identifier for the service (used in API routes for start/stop and drag-and-drop). |
+| `name` | `string` | *(required)* | Display name shown on the card in the UI. |
+| `category` | `string` | *(required)* | ID of the category/tab the card belongs to (defined in the `categories:` section). |
+| `description` | `string` | `""` | Short description of the application's role shown on the card. |
+| `subtitle` | `string` | `null` | Optional custom subtitle below the title (overrides default port/type label). |
+| `icon` | `string` | `"box"` | [Lucide Icons](https://lucide.dev/icons/) icon name (e.g. `book-open`, `cpu`, `film`) or FontAwesome class (`fa-solid fa-...`). |
+| `logo` | `string` | `null` | Path to a local logo (`/logos/calibrecompanion.png`) or external URL to an SVG/PNG icon. |
+| `projectUrl` | `string` | `null` | URL to the project's official repository or documentation (adds a `🌐` quick-link icon on the card). |
+| `port` | `number` | `null` | Primary TCP port monitored via socket ping for live status verification (`Online` vs `Stopped`). |
+| `secondaryPort`| `number` | `null` | Optional secondary TCP port monitored by health checks. |
+| `url` | `string` | `null` | Web address of the service (e.g. `http://localhost:8000`), used for quick web launch from the UI. |
+| `autoOpen` | `boolean` | `true` | **Automatic Browser Launch**: If `true` (and `url` is defined), NexusLaunchpad automatically opens the URL in the system's default browser once the service becomes online. Set to `false` for standalone desktop apps that manage their own windows (e.g. CalibreCompanion, AudiobookConverter) or background CLI workers without a web interface. |
+| `startCmd` | `string` | `null` | Launch command executed on Windows (e.g. `.bat` script, executable, `python script.py`, `npm start`). |
+| `stopCmd` | `string` | `null` | Custom termination command. If omitted, shutdown is handled automatically via port release or `killNames`. |
+| `cwd` | `string` | `null` | Working directory (*Current Working Directory*) from which the process is launched. Supports Windows environment variables (e.g. `%LOCALAPPDATA%`, `%USERPROFILE%`). |
+| `hidden` | `boolean` | `false` | If `true`, the process runs silently in the background without opening a visible CMD window. |
+| `exclusive` | `boolean` | `false` | Exclusive runtime mode for heavy resource consumers (VRAM/RAM - e.g. ComfyUI, Ollama, LM Studio). When started, automatically stops any other running services tagged with `exclusive: true`. |
+| `killNames` | `array` | `[]` | List of process executable names (e.g. `[ollama.exe]`) to terminate when the Stop command is issued. |
+| `tags` | `array` | `[]` | List of tags for fast filtering and searching via the `/` hotkey (e.g. `[Calibre, DAM, Port 8000]`). |
+| `provider` | `string` | `"windows"`| Runtime provider: `"windows"` (default for desktop) or `"docker"` (for homelab/OMV servers). |
+| `container` | `string` | `null` | Target Docker container name (used only when `provider: docker`). |
+| `stack` | `string` | `null` | Associated Docker Compose stack name (used only when `provider: docker`). |
 
 ---
 

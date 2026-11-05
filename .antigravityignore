@@ -1,0 +1,125 @@
+﻿# ==========================================
+# Google Antigravity & Agentic Context Ignore
+# Prevents token waste from heavy/unrelated files
+# ==========================================
+
+# Package Managers & Dependencies
+node_modules/
+*/node_modules/
+.opencode/node_modules/
+vendor/
+.venv/
+venv/
+env/
+ENV/
+.pnpm/
+
+# Lockfiles (Massive token sinks: 10k-50k lines per file)
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+Cargo.lock
+poetry.lock
+Gemfile.lock
+composer.lock
+Podfile.lock
+
+# Build & Compilation Outputs
+dist/
+build/
+out/
+target/
+bin/
+obj/
+.next/
+.nuxt/
+.turbo/
+.output/
+.parcel-cache/
+*.apk
+*.aab
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Caches & Bytecode
+__pycache__/
+*.py[cod]
+*.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.sass-cache/
+
+# Logs, Dumps & Temp Files
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+_bat_archive/
+
+# Heavy Spreadsheets, Binary Data & Big Datasets
+*.xlsx
+*.xls
+*.parquet
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.feather
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+
+# Large Compressed Archives
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.iso
+
+# Media Assets (Large token cost per image/video/doc)
+pptx_extract/
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.psd
+*.ai
+*.pdf
+*.pptx
+*.docx
+
+# System & IDE Internals
+.git/
+.svn/
+.hg/
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln.docstates
+# OpenCode config
+opencode.jsonc
+opencode.json
