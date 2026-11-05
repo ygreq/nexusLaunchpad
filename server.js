@@ -19,7 +19,7 @@ let dock = null;
 try { dock = require('./adapters/docker'); } catch { dock = null; }
 const getProvider = () => sharedConfig.provider();
 const isDocker = () => getProvider() === 'docker' && !!dock;
-const { getConfigFile, loadConfig, saveConfig } = sharedConfig;
+const { getConfigFile, loadConfig, saveConfig, writeConfigFile } = sharedConfig;
 
 const PORT = parseInt(process.env.PORT || '3333', 10);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -496,7 +496,7 @@ const server = http.createServer(async (req, res) => {
       } else {
         JSON.parse(content); // Validate JSON syntax
       }
-      fs.writeFileSync(cfgPath, content, 'utf8');
+      writeConfigFile(cfgPath, content);
       return sendJson({ success: true, message: 'Configuration saved successfully!' });
     } catch (e) {
       return sendJson({ success: false, error: 'Syntax Error: ' + e.message }, 400);
@@ -510,7 +510,7 @@ const server = http.createServer(async (req, res) => {
       exec(`start "" "${cfgPath}"`);
       return sendJson({ success: true, file: cfgPath });
     }
-    return sendJson({ success: false, message: 'Running inside container. Use the in-browser editor.' });
+    return sendJson({ success: false, message: 'Running inside container. Use the in-browser editor.', configPath: getConfigFile().path });
   }
 
   // POST /api/open-url - Opens an external URL in the OS default browser (bypasses app-mode window isolation)
@@ -736,6 +736,187 @@ const server = http.createServer(async (req, res) => {
     return sendJson({ success: true, message: `Deleted ${removed.name}`, service: removed });
   }
 
+  // GET /api/services/:id - Fetch individual service details
+  const svcGetMatch = pathname.match(/^\/api\/services\/([^/]+)$/);
+  if (method === 'GET' && svcGetMatch) {
+    const serviceId = decodeURIComponent(svcGetMatch[1]);
+    const config = loadConfig();
+    const service = config.services.find((s) => s.id === serviceId);
+    if (!service) {
+      return sendJson({ success: false, message: 'Service not found' }, 404);
+    }
+    return sendJson({ success: true, service });
+  }
+
+  // POST /api/services/:id/update (or /edit) - Update individual service configuration
+  const svcUpdateMatch = pathname.match(/^\/api\/services\/([^/]+)\/(?:update|edit)$/);
+  if (method === 'POST' && svcUpdateMatch) {
+    const serviceId = decodeURIComponent(svcUpdateMatch[1]);
+    const body = await getBody();
+    const config = loadConfig();
+    const service = config.services.find((s) => s.id === serviceId);
+
+    if (!service) {
+      return sendJson({ success: false, message: 'Service not found' }, 404);
+    }
+
+    if (body.name !== undefined) {
+      const name = String(body.name).trim();
+      if (!name) return sendJson({ success: false, message: 'Service name cannot be empty' }, 400);
+      service.name = name;
+    }
+
+    if (body.category !== undefined) {
+      const cat = String(body.category).trim();
+      if (!config.categories.find((c) => c.id === cat)) {
+        return sendJson({ success: false, message: 'Category not found' }, 400);
+      }
+      service.category = cat;
+    }
+
+    if (body.description !== undefined) {
+      const desc = String(body.description || '').trim();
+      if (desc) service.description = desc;
+      else delete service.description;
+    }
+
+    if (body.port !== undefined) {
+      const p = parseInt(body.port, 10);
+      if (!isNaN(p) && p > 0) service.port = p;
+      else delete service.port;
+    }
+
+    if (body.secondaryPort !== undefined) {
+      const sp = parseInt(body.secondaryPort, 10);
+      if (!isNaN(sp) && sp > 0) service.secondaryPort = sp;
+      else delete service.secondaryPort;
+    }
+
+    if (body.url !== undefined) {
+      const u = String(body.url || '').trim();
+      if (u) service.url = u;
+      else delete service.url;
+    }
+
+    if (body.projectUrl !== undefined) {
+      const pu = String(body.projectUrl || '').trim();
+      if (pu) {
+        service.projectUrl = pu;
+        delete service.project;
+        delete service.site;
+      } else {
+        delete service.projectUrl;
+        delete service.project;
+        delete service.site;
+      }
+    }
+
+    if (body.startCmd !== undefined) {
+      const sc = String(body.startCmd || '').trim();
+      if (sc) service.startCmd = sc;
+      else delete service.startCmd;
+    }
+
+    if (body.stopCmd !== undefined) {
+      const sc = String(body.stopCmd || '').trim();
+      if (sc) service.stopCmd = sc;
+      else delete service.stopCmd;
+    }
+
+    if (body.cwd !== undefined) {
+      const cwd = String(body.cwd || '').trim();
+      if (cwd) service.cwd = cwd;
+      else delete service.cwd;
+    }
+
+    if (body.icon !== undefined) {
+      const ico = String(body.icon || '').trim();
+      if (ico) service.icon = ico;
+      else delete service.icon;
+    }
+
+    if (body.logo !== undefined) {
+      const lg = String(body.logo || '').trim();
+      if (lg) service.logo = lg;
+      else delete service.logo;
+    }
+
+    if (body.tags !== undefined) {
+      if (Array.isArray(body.tags)) {
+        service.tags = body.tags.map((t) => String(t).trim()).filter(Boolean);
+      } else if (typeof body.tags === 'string') {
+        service.tags = body.tags.split(',').map((t) => t.trim()).filter(Boolean);
+      }
+      if (!service.tags || service.tags.length === 0) delete service.tags;
+    }
+
+    if (body.killNames !== undefined) {
+      if (Array.isArray(body.killNames)) {
+        service.killNames = body.killNames.map((k) => String(k).trim()).filter(Boolean);
+      } else if (typeof body.killNames === 'string') {
+        service.killNames = body.killNames.split(/[\r\n,]+/).map((k) => k.trim()).filter(Boolean);
+      }
+      if (!service.killNames || service.killNames.length === 0) delete service.killNames;
+    }
+
+    if (body.hidden !== undefined) {
+      if (body.hidden === true || body.hidden === 'true') service.hidden = true;
+      else delete service.hidden;
+    }
+
+    if (body.exclusive !== undefined) {
+      if (body.exclusive === true || body.exclusive === 'true') service.exclusive = true;
+      else delete service.exclusive;
+    }
+
+    if (body.autoOpen !== undefined) {
+      if (body.autoOpen === true || body.autoOpen === 'true') service.autoOpen = true;
+      else delete service.autoOpen;
+    }
+
+    if (body.favorite !== undefined) {
+      if (body.favorite === true || body.favorite === 'true') service.favorite = true;
+      else delete service.favorite;
+    }
+
+    if (body.provider !== undefined) {
+      const prov = String(body.provider || '').trim();
+      if (prov) service.provider = prov;
+      else delete service.provider;
+    }
+
+    if (body.container !== undefined) {
+      const ctr = String(body.container || '').trim();
+      if (ctr) service.container = ctr;
+      else delete service.container;
+    }
+
+    saveConfig(config);
+    console.log(`[NexusLaunchpad] Updated service: ${service.name} (${service.id})`);
+    return sendJson({ success: true, message: `Updated ${service.name}`, service });
+  }
+
+  // POST /api/services/:id/description - Quick endpoint for updating just the description
+  const svcDescMatch = pathname.match(/^\/api\/services\/([^/]+)\/description$/);
+  if (method === 'POST' && svcDescMatch) {
+    const serviceId = decodeURIComponent(svcDescMatch[1]);
+    const body = await getBody();
+    const config = loadConfig();
+    const service = config.services.find((s) => s.id === serviceId);
+    if (!service) {
+      return sendJson({ success: false, message: 'Service not found' }, 404);
+    }
+    const desc = String(body.description || '').trim();
+    if (desc) {
+      service.description = desc;
+    } else {
+      delete service.description;
+    }
+    saveConfig(config);
+    console.log(`[NexusLaunchpad] Updated description for ${service.name} (${service.id})`);
+    return sendJson({ success: true, service });
+  }
+
   // POST /api/services/:id/move - reassign service to another category (drag & drop)
   const moveMatch = pathname.match(/^\/api\/services\/([^/]+)\/move$/);
   if (method === 'POST' && moveMatch) {
@@ -756,6 +937,26 @@ const server = http.createServer(async (req, res) => {
     saveConfig(config);
     console.log(`[NexusLaunchpad] Moved service: ${service.name} (${from} -> ${body.category})`);
     return sendJson({ success: true, message: `Moved ${service.name}`, from, to: body.category });
+  }
+
+  // POST /api/services/:id/favorite - toggle per-service favorite flag (Favorites tab)
+  const favMatch = pathname.match(/^\/api\/services\/([^/]+)\/favorite$/);
+  if (method === 'POST' && favMatch) {
+    const serviceId = decodeURIComponent(favMatch[1]);
+    const body = await getBody();
+    const config = loadConfig();
+    const service = config.services.find((s) => s.id === serviceId);
+
+    if (!service) {
+      return sendJson({ success: false, message: 'Service not found' }, 404);
+    }
+
+    const next = body.favorite !== undefined ? body.favorite : !service.favorite;
+    service.favorite = next === true || next === 'true';
+    if (!service.favorite) delete service.favorite;
+    saveConfig(config);
+    console.log(`[NexusLaunchpad] ${service.favorite ? 'Favorited' : 'Unfavorited'} ${service.name} (${service.id})`);
+    return sendJson({ success: true, favorite: Boolean(service.favorite), service });
   }
 
   // POST /api/services/order - persist drag&drop order within a category

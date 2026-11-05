@@ -81,6 +81,7 @@ services:
     description: DAM & asset companion for 3D models, textures, comics & books
     port: 8000
     url: http://localhost:8000
+    autoOpen: false
     startCmd: "C:\\Apps\\CalibreCompanion\\start.bat"
     cwd: "C:\\Apps\\CalibreCompanion"
     tags: [Calibre, DAM, Port 8000]
