@@ -705,6 +705,7 @@
     let appConfig = { categories: [], services: [] };
     let liveStatus = {};
     let currentFilter = 'all';
+    let activeTag = null;
     let searchQuery = '';
     let pollingTimer = null;
     let sessionStarted = {};
@@ -786,12 +787,58 @@
       }
     }
 
+    function parseTagFromHash() {
+      const h = window.location.hash || '';
+      if (!h.startsWith('#tag=')) return null;
+      try {
+        const val = decodeURIComponent(h.slice(5)).trim();
+        return val || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function openTagView(tag, updateHash = true) {
+      const normalized = (tag || '').trim();
+      if (!normalized) return;
+      activeTag = normalized;
+      if (updateHash) {
+        const targetHash = '#tag=' + encodeURIComponent(normalized);
+        if (window.location.hash !== targetHash) {
+          window.location.hash = targetHash;
+        }
+      }
+      renderCategoryTabs();
+      renderServices();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearTagView(updateHash = true) {
+      if (!activeTag && !window.location.hash.startsWith('#tag=')) return;
+      activeTag = null;
+      if (updateHash && window.location.hash.startsWith('#tag=')) {
+        history.pushState(null, '', window.location.pathname + window.location.search);
+      }
+      renderCategoryTabs();
+      renderServices();
+    }
+
+    window.addEventListener('hashchange', () => {
+      const tagFromHash = parseTagFromHash();
+      if (tagFromHash !== activeTag) {
+        activeTag = tagFromHash;
+        renderCategoryTabs();
+        renderServices();
+      }
+    });
+
     // Initialize Dashboard
     async function init() {
       try {
         const res = await fetch('/api/config');
         appConfig = await res.json();
         updateHeaderInfo();
+        activeTag = parseTagFromHash();
         // Fetch live telemetry before rendering tabs so active count is accurate on initial load
         await refreshStatus(false);
         renderCategoryTabs();
@@ -990,7 +1037,7 @@
       let html = `
         <button 
           onclick="filterCategory('all')" 
-          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${currentFilter === 'all' ? 'bg-brand-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'all' ? 'bg-brand-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
           data-category="all"
         >
           <i data-lucide="layout-grid" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
@@ -1001,7 +1048,7 @@
         </button>
         <button 
           onclick="filterCategory('active')" 
-          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${currentFilter === 'active' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'active' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
           data-category="active"
         >
           <i data-lucide="activity" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
@@ -1012,7 +1059,7 @@
         </button>
         <button 
           onclick="filterCategory('stopped')" 
-          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${currentFilter === 'stopped' ? 'bg-rose-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'stopped' ? 'bg-rose-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
           data-category="stopped"
         >
           <i data-lucide="square" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
@@ -1027,7 +1074,7 @@
         const count = cat.id === 'favorites'
           ? appConfig.services.filter(s => s.favorite).length
           : appConfig.services.filter(s => s.category === cat.id).length;
-        const isActive = currentFilter === cat.id;
+        const isActive = !activeTag && currentFilter === cat.id;
         html += `
           <span class="tab-drop-target inline-flex items-start gap-0.5 pl-3 pr-1 py-1.5 rounded-lg transition-all whitespace-nowrap ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
             data-category="${cat.id}"
@@ -1068,14 +1115,89 @@
 
     function filterCategory(catId) {
       currentFilter = catId;
+      activeTag = null;
+      if (window.location.hash.startsWith('#tag=')) {
+        history.pushState(null, '', window.location.pathname + window.location.search);
+      }
       renderCategoryTabs();
       renderServices();
     }
 
-    // Render Cards Grouped by Categories
+    // Render Cards Grouped by Categories (or Tag Page when activeTag is set)
     function renderServices() {
       const container = document.getElementById('servicesContainer');
       const query = searchQuery.toLowerCase().trim();
+
+      const matchesQuery = (s) => {
+        if (!query) return true;
+        return (
+          s.name.toLowerCase().includes(query) ||
+          (s.description || '').toLowerCase().includes(query) ||
+          (s.port && s.port.toString().includes(query)) ||
+          (s.tags && s.tags.some(t => t.toLowerCase().includes(query)))
+        );
+      };
+
+      if (activeTag) {
+        const tagLower = activeTag.toLowerCase();
+        const tagServices = appConfig.services.filter(s =>
+          (s.tags || []).some(t => t.toLowerCase() === tagLower) && matchesQuery(s)
+        );
+        const tagOnlineCount = tagServices.filter(s => isRunning(s)).length;
+
+        let html = `
+          <section class="space-y-5">
+            <!-- Tag Page Header -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-surface-850/70 border border-slate-800 rounded-xl px-4 py-3.5">
+              <div class="flex items-center gap-3">
+                <button
+                  type="button"
+                  onclick="clearTagView()"
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-800 hover:bg-surface-700 text-slate-200 hover:text-white border border-slate-700 transition-colors"
+                  title="Return to dashboard"
+                >
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                  <span>Back</span>
+                </button>
+                <div class="w-8 h-8 rounded-lg bg-brand-500/15 border border-brand-500/30 flex items-center justify-center text-brand-400">
+                  <i data-lucide="tag" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
+                    <span>${escapeHtml(activeTag)}</span>
+                    <span class="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30">
+                      ${tagServices.length} ${tagServices.length === 1 ? 'item' : 'items'}
+                    </span>
+                  </h2>
+                  <p class="text-xs text-slate-400">All services tagged with "${escapeHtml(activeTag)}"</p>
+                </div>
+              </div>
+              <span class="text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-surface-800 border border-slate-700/80 text-slate-400">
+                ${tagOnlineCount} / ${tagServices.length} Active
+              </span>
+            </div>
+
+            ${tagServices.length > 0 ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                ${tagServices.map(s => renderServiceCard(s)).join('')}
+              </div>
+            ` : `
+              <div class="text-center py-20 bg-surface-850/50 rounded-2xl border border-slate-800">
+                <i data-lucide="tag" class="w-12 h-12 text-slate-500 mx-auto mb-3"></i>
+                <h3 class="text-base font-bold text-white mb-1">No items found for tag "${escapeHtml(activeTag)}"</h3>
+                <p class="text-sm text-slate-400 mb-4">${query ? 'Try clearing your search filter.' : 'No services currently have this tag.'}</p>
+                <button type="button" onclick="clearTagView()" class="px-4 py-2 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-500 text-white transition-colors">
+                  Back to Dashboard
+                </button>
+              </div>
+            `}
+          </section>
+        `;
+
+        container.innerHTML = html;
+        lucide.createIcons();
+        return;
+      }
 
       // Filter categories to show
       const categoriesToShow = currentFilter === 'all' 
@@ -1093,15 +1215,6 @@
 
       categoriesToShow.forEach(cat => {
         // Filter services in this category (or all running, for the Active tab)
-        const matchesQuery = (s) => {
-          if (!query) return true;
-          return (
-            s.name.toLowerCase().includes(query) ||
-            (s.description || '').toLowerCase().includes(query) ||
-            (s.port && s.port.toString().includes(query)) ||
-            (s.tags && s.tags.some(t => t.toLowerCase().includes(query)))
-          );
-        };
         const catServices = appConfig.services.filter(s => {
           if (cat.id === '__active') return isRunning(s) && matchesQuery(s);
           if (cat.id === '__stopped') return !isRunning(s) && matchesQuery(s);
@@ -1265,11 +1378,22 @@
 
             <!-- Tags -->
             <div class="flex flex-wrap gap-1.5 mb-4">
-              ${(s.tags || []).map(t => `
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-800/80 text-slate-300 border border-slate-700/50">
-                  ${t}
-                </span>
-              `).join('')}
+              ${(s.tags || []).map(t => {
+                const isTagActive = activeTag && t.toLowerCase() === activeTag.toLowerCase();
+                return `
+                  <button
+                    type="button"
+                    data-tag="${escapeHtml(t)}"
+                    onclick="event.stopPropagation(); openTagView(this.dataset.tag)"
+                    title="View all items tagged '${escapeHtml(t)}'"
+                    class="px-2 py-0.5 rounded text-[10px] font-mono border transition-colors cursor-pointer ${isTagActive
+                      ? 'bg-brand-500/25 text-brand-300 border-brand-500/50 font-semibold'
+                      : 'bg-surface-800/80 text-slate-300 border-slate-700/50 hover:bg-brand-500/15 hover:text-brand-300 hover:border-brand-500/40'}"
+                  >
+                    ${escapeHtml(t)}
+                  </button>
+                `;
+              }).join('')}
             </div>
           </div>
 
