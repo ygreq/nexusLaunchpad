@@ -723,6 +723,10 @@ const server = http.createServer(async (req, res) => {
   const deleteMatch = pathname.match(/^\/api\/services\/([^/]+)\/delete$/);
   if (method === 'POST' && deleteMatch) {
     const serviceId = deleteMatch[1];
+    const body = await getBody();
+    const removeContainers = Boolean(body.removeContainers);
+    const deleteCompose = Boolean(body.deleteCompose);
+
     const config = loadConfig();
     const index = config.services.findIndex((s) => s.id === serviceId);
 
@@ -730,10 +734,32 @@ const server = http.createServer(async (req, res) => {
       return sendJson({ success: false, message: 'Service not found' }, 404);
     }
 
+    const target = config.services[index];
+    let dockerResult = null;
+
+    if (removeContainers || deleteCompose) {
+      const svcProvider = target.provider || config.provider || 'windows';
+      if (svcProvider === 'docker' && isDocker()) {
+        dockerResult = await dock.removeServiceStack(target, { removeContainers, deleteCompose });
+        if (!dockerResult.success) {
+          return sendJson({
+            success: false,
+            message: dockerResult.message || 'Failed to delete Docker resources',
+            docker: dockerResult
+          }, 400);
+        }
+      }
+    }
+
     const removed = config.services.splice(index, 1)[0];
     saveConfig(config);
-    console.log(`[NexusLaunchpad] Deleted service: ${removed.name} (${removed.id})`);
-    return sendJson({ success: true, message: `Deleted ${removed.name}`, service: removed });
+    console.log(`[NexusLaunchpad] Deleted service: ${removed.name} (${removed.id})`, dockerResult || '');
+    return sendJson({
+      success: true,
+      message: `Deleted ${removed.name}`,
+      service: removed,
+      docker: dockerResult
+    });
   }
 
   // GET /api/services/:id - Fetch individual service details

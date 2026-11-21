@@ -15,8 +15,8 @@ services:
     volumes:
       # Docker engine socket for container status, start/stop, and logs
       - /var/run/docker.sock:/var/run/docker.sock
-      # OMV or Docker compose root directory
-      - ${COMPOSE_DIR:-/compose}:/compose:ro
+      # OMV or Docker compose root directory (rw so Launchpad can remove stacks if requested)
+      - ${COMPOSE_DIR:-/compose}:/compose
       # Optional: persistent host config override (uncomment if you want external config)
       # - ./config.omv.yaml:/app/config.omv.yaml
       # Application logs

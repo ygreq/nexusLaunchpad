@@ -244,6 +244,94 @@ function openFolder(service) {
   return { success: true, message: p, path: p, note: 'compose directory on OMV host' };
 }
 
+async function removeServiceStack(service, { removeContainers = false, deleteCompose = false } = {}) {
+  const stackName = String(service.stack || service.id || '').trim();
+  const isSelf =
+    service.id === 'nexuslaunchpad-self' ||
+    stackName.toLowerCase() === 'nexuslaunchpad' ||
+    String(service.container || '').toLowerCase() === 'nexuslaunchpad';
+
+  if (isSelf) {
+    return { success: false, message: 'Cannot remove Nexus Launchpad container or compose stack from within itself.' };
+  }
+
+  const removedContainers = [];
+  const errors = [];
+  const warnings = [];
+
+  if (removeContainers) {
+    const all = await listContainers();
+    const stackLower = service.stack ? String(service.stack).toLowerCase().trim() : '';
+    const seen = new Set();
+    const targets = [];
+
+    for (const c of all) {
+      if (!c || !c.Id || seen.has(c.Id)) continue;
+      const names = (c.Names || []).map((n) => n.replace(/^\//, '').toLowerCase());
+      if (names.includes('nexuslaunchpad')) continue;
+
+      const composeProject = ((c.Labels || {})['com.docker.compose.project'] || '').toLowerCase();
+      if ((stackLower && composeProject === stackLower) || matchId(service, c)) {
+        seen.add(c.Id);
+        targets.push(c);
+      }
+    }
+
+    for (const c of targets) {
+      const cname = c.Names && c.Names[0] ? c.Names[0].replace(/^\//, '') : c.Id.slice(0, 12);
+      try {
+        if (c.State === 'running') {
+          await sockRequest('POST', `/containers/${c.Id}/stop`, null, '?t=10');
+        }
+        const delRes = await sockRequest('DELETE', `/containers/${c.Id}`, null, '?force=1');
+        if (delRes.status === 204 || delRes.status === 200) {
+          removedContainers.push(cname);
+        } else {
+          errors.push(`Failed to remove ${cname} (${delRes.status}): ${String(delRes.body || '').slice(0, 120)}`);
+        }
+      } catch (err) {
+        errors.push(`Error removing ${cname}: ${err.message}`);
+      }
+    }
+
+    if (targets.length === 0) {
+      warnings.push('No matching Docker containers found on host');
+    }
+  }
+
+  let deletedComposePath = null;
+  if (deleteCompose) {
+    if (!stackName || !/^[a-zA-Z0-9._-]+$/.test(stackName) || stackName === '.' || stackName === '..') {
+      errors.push(`Unsafe or missing stack name: "${stackName}"`);
+    } else {
+      const baseDir = path.resolve(COMPOSE_DIR);
+      const targetDir = path.resolve(baseDir, stackName);
+      if (!targetDir.startsWith(baseDir + path.sep)) {
+        errors.push(`Refusing to delete path outside ${baseDir}`);
+      } else if (!fs.existsSync(targetDir)) {
+        warnings.push(`Compose folder not found: ${targetDir}`);
+      } else {
+        try {
+          fs.rmSync(targetDir, { recursive: true, force: true });
+          deletedComposePath = targetDir;
+        } catch (err) {
+          if (err.code === 'EROFS' || err.code === 'EACCES') {
+            errors.push(`Cannot delete ${targetDir} (${err.code}). Ensure ${COMPOSE_DIR} is mounted read-write (not :ro) in nexuslaunchpad.yml.`);
+          } else {
+            errors.push(`Failed to delete ${targetDir}: ${err.message}`);
+          }
+        }
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    return { success: false, message: errors.join('; '), removedContainers, deletedComposePath, warnings };
+  }
+
+  return { success: true, removedContainers, deletedComposePath, warnings };
+}
+
 function sockAvailable() {
   try { fs.accessSync(SOCK, fs.constants.R_OK | fs.constants.W_OK); return true; }
   catch { return false; }
@@ -254,5 +342,6 @@ module.exports = {
   SOCK, COMPOSE_DIR,
   listContainers, containerState,
   startService, stopService, restartService, containerLogs,
+  removeServiceStack,
   statusOf, openFolder, sockAvailable,
 };

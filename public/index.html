@@ -469,7 +469,26 @@
 
       <div class="space-y-2 text-xs text-slate-300 bg-surface-900/60 p-3.5 rounded-xl border border-slate-800">
         <p>Are you sure you want to remove <strong id="deleteServiceName" class="text-white font-semibold"></strong> from your dashboard?</p>
-        <p class="text-slate-400">This will remove its card from <code class="text-amber-300 font-mono">config.yaml</code>. <span class="text-slate-300 font-medium">Your actual files, repositories, and batch scripts will NOT be deleted.</span></p>
+        <p class="text-slate-400">By default, this only removes its card from Nexus Launchpad. <span class="text-slate-300 font-medium">Your containers and compose files are untouched unless you check an option below.</span></p>
+      </div>
+
+      <!-- Optional Docker Server Cleanup (shown only for Docker services) -->
+      <div id="deleteDockerOptions" class="hidden space-y-2.5 text-xs bg-rose-950/20 border border-rose-500/25 rounded-xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-300">Server Cleanup (Optional)</div>
+        <label class="flex items-start gap-2.5 cursor-pointer select-none">
+          <input type="checkbox" id="deleteRemoveContainers" class="mt-0.5 rounded border-slate-600 bg-surface-900 text-rose-500 focus:ring-rose-500">
+          <span class="text-slate-300">
+            <span class="font-medium text-white">Stop &amp; remove Docker container(s)</span>
+            <span class="block text-[11px] text-slate-400">Stops running containers for this app/stack and removes them from Docker.</span>
+          </span>
+        </label>
+        <label class="flex items-start gap-2.5 cursor-pointer select-none">
+          <input type="checkbox" id="deleteComposeFolder" onchange="if (this.checked) document.getElementById('deleteRemoveContainers').checked = true;" class="mt-0.5 rounded border-slate-600 bg-surface-900 text-rose-500 focus:ring-rose-500">
+          <span class="text-slate-300">
+            <span class="font-medium text-rose-300">Also delete Compose folder (<code id="deleteComposeStackPath" class="font-mono text-rose-200"></code>)</span>
+            <span class="block text-[11px] text-rose-400/90">Permanently deletes the stack directory on the server. Cannot be undone.</span>
+          </span>
+        </label>
       </div>
 
       <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-700/80">
@@ -2035,6 +2054,22 @@
       pendingDeleteServiceId = id;
       pendingDeleteServiceName = name;
       document.getElementById('deleteServiceName').innerText = name;
+
+      const svc = appConfig.services.find(s => s.id === id);
+      const isDockerSvc = svc && (svc.provider || appConfig.provider) === 'docker' && svc.id !== 'nexuslaunchpad-self' && (svc.stack || '').toLowerCase() !== 'nexuslaunchpad';
+      const dockerOpts = document.getElementById('deleteDockerOptions');
+      const cbContainers = document.getElementById('deleteRemoveContainers');
+      const cbCompose = document.getElementById('deleteComposeFolder');
+      const stackLabel = document.getElementById('deleteComposeStackPath');
+      if (cbContainers) cbContainers.checked = false;
+      if (cbCompose) cbCompose.checked = false;
+      if (dockerOpts) {
+        dockerOpts.classList.toggle('hidden', !isDockerSvc);
+      }
+      if (stackLabel && svc) {
+        stackLabel.innerText = `/compose/${svc.stack || svc.id}`;
+      }
+
       document.getElementById('deleteModal').classList.remove('hidden');
       lucide.createIcons();
     }
@@ -2049,14 +2084,31 @@
       if (!pendingDeleteServiceId) return;
       const id = pendingDeleteServiceId;
       const name = pendingDeleteServiceName;
+      const removeContainers = Boolean(document.getElementById('deleteRemoveContainers')?.checked);
+      const deleteCompose = Boolean(document.getElementById('deleteComposeFolder')?.checked);
       closeDeleteModal();
 
       showToast(`Removing ${name}...`, 'info');
       try {
-        const res = await fetch(`/api/services/${id}/delete`, { method: 'POST' });
+        const res = await fetch(`/api/services/${id}/delete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ removeContainers, deleteCompose })
+        });
         const data = await res.json();
         if (data.success) {
-          showToast(`🗑️ Removed ${name} from dashboard`, 'success');
+          const extras = [];
+          if (data.docker?.removedContainers?.length) {
+            extras.push(`${data.docker.removedContainers.length} container(s) removed`);
+          }
+          if (data.docker?.deletedComposePath) {
+            extras.push(`deleted ${data.docker.deletedComposePath}`);
+          }
+          const suffix = extras.length ? ` (${extras.join(', ')})` : '';
+          showToast(`Removed ${name} from dashboard${suffix}`, 'success');
+          if (data.docker?.warnings?.length) {
+            showToast(data.docker.warnings.join('; '), 'info');
+          }
           await init();
         } else {
           showToast(`Failed: ${data.message}`, 'error');
