@@ -1,0 +1,7 @@
+<svg fill="#ff4f17" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title"><title>Nexus Launchpad logo</title>
+  <title id="title">Nexus Launchpad logo (light background)</title>
+  <g id="symbol">
+    <path id="n-base" fill="#ff4f17" d="M 34 224 V 32 H 78 L 189 224 H 140 L 84 127 V 224 Z"/>
+    <path id="rocket-blade" fill="#ff4f17" d="M 173 26 C 190 42 198 63 198 92 V 152 L 219 188 V 224 H 199 L 148 136 V 92 C 148 63 156 42 173 26 Z"/>
+  </g>
+</svg>
