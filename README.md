@@ -90,28 +90,28 @@ Nexus Launchpad supports rich YAML configurations (`config.yaml` for workstation
 
 ```yaml
 title: Nexus Launchpad
-subtitle: Workstation Command Center
-node: "Workstation (GPU · 64GB)"
-port: 3333
+subtitle: Homelab Command Center
+node: "OMV Server (Docker · Homelab)"
+port: 3334
 categories:
-  - id: workspace
-    name: Tools & Productivity
-    icon: layout-grid
-    description: Daily driver development tools and dashboards
+  - id: media
+    name: Media & Entertainment
+    icon: film
+    description: Movies, TV, photos, and streaming stacks
 services:
-  - id: calibrecompanion
-    name: CalibreCompanion
-    category: workspace
-    icon: book-open
-    logo: /logos/calibrecompanion.png
-    projectUrl: "https://github.com/ygreq/nexusLaunchpad"
-    description: DAM & asset companion for 3D models, textures, comics & books
-    port: 8000
-    url: http://localhost:8000
-    autoOpen: false
-    startCmd: C:\Apps\CalibreCompanion\LaunchCalibreCompanion.bat
-    cwd: C:\Apps\CalibreCompanion
-    tags: [Calibre, DAM, Port 8000]
+  - id: jellyfin
+    name: Jellyfin
+    category: media
+    provider: docker
+    container: jellyfin
+    stack: jellyfin
+    icon: film
+    logo: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
+    projectUrl: "https://jellyfin.org"
+    description: Movies, TV & live media streaming
+    port: 8096
+    url: http://localhost:8096
+    tags: [media, movies, streaming, Port 8096]
 ```
 
 ### ⚙️ Service Directives & Options Reference
