@@ -3,6 +3,8 @@
 
 **Nexus Launchpad** is an open-source, ultra-fast, single-engine dashboard and service manager. It provides a centralized command center to control, monitor, organize, and launch your applications across both **Windows desktop workstations** and **Docker homelab infrastructure**.
 
+![Nexus Launchpad Dashboard](assets/screenshot.png)
+
 ---
 
 ## ⚡ One Unified Engine, Two Deployments
