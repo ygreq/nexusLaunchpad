@@ -147,8 +147,20 @@ Each entry in the `services:` list accepts the following configuration propertie
 
 ## ☕ Support
 
-If you find this project useful and would like to buy me a coffee:
+☕ **Free to use, but not free to maintain. Sponsorship helps keep the project healthy and growing:**
 
-[![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/ygreq)
+<p>
+  <a href="https://www.buymeacoffee.com/ygreq" target="_blank">
+    <img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" height="44" alt="Buy Me A Coffee" />
+  </a>
+  &nbsp;
+  <a href="https://paypal.me/ygreqro" target="_blank">
+    <img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" height="44" alt="PayPal" />
+  </a>
+  &nbsp;
+  <a href="https://revolut.me/ygreqro" target="_blank">
+    <img src="https://img.shields.io/badge/Revolut-191C1F?style=for-the-badge&logo=revolut&logoColor=white" height="44" alt="Revolut" />
+  </a>
+</p>
 
-Direct link: [buymeacoffee.com/ygreq](https://buymeacoffee.com/ygreq)
+Direct links: [buymeacoffee.com/ygreq](https://www.buymeacoffee.com/ygreq) | [paypal.me/ygreqro](https://paypal.me/ygreqro) | [revolut.me/ygreqro](https://revolut.me/ygreqro)
