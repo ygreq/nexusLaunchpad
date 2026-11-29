@@ -1,4 +1,4 @@
-# 🚀 Nexus Launchpad
+# <img src="public/brand/nexus-launchpad-app-icon.svg" width="36" height="36" align="absmiddle" alt="Nexus Launchpad" /> Nexus Launchpad
 ### Unified Workstation & Homelab Command Center
 
 **Nexus Launchpad** is an open-source, ultra-fast, single-engine dashboard and service manager. It provides a centralized command center to control, monitor, organize, and launch your applications across both **Windows desktop workstations** and **Docker homelab infrastructure**.
