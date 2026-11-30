@@ -7,7 +7,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/ygreq/nexushub:latest
+    image: nexushub:latest
     container_name: nexushub
     restart: unless-stopped
     ports:
