@@ -16,8 +16,8 @@ COPY server.js ./
 COPY lib/ ./lib/
 COPY adapters/ ./adapters/
 COPY public/ ./public/
-COPY config.omv.yaml ./config.omv.yaml
-COPY config.example.yaml ./config.example.yaml
+# Default config (empty); mount your own config.omv.yaml over it
+COPY config.example.yaml ./config.omv.yaml
 
 # Default environment configuration for Docker / OMV
 ENV NODE_ENV=production \

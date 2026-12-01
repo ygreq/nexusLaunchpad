@@ -10,3 +10,12 @@ cli command*.md
 config.yaml
 config.yml
 config.json
+
+# Personal tooling, populated content & local config (never commit)
+.agent/
+.claude/
+AGENTS.md
+.geminiignore
+launchers/
+public/logos/
+config.omv.yaml
