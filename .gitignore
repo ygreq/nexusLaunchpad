@@ -19,3 +19,5 @@ AGENTS.md
 launchers/
 public/logos/
 config.omv.yaml
+
+.antigravityignore
