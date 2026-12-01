@@ -7,9 +7,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: nexushub:latest
-    # Always build locally from the Dockerfile (never try to pull from a registry)
-    pull_policy: build
+    # Public image published by GitHub Actions; falls back to local build if pull fails
+    image: ghcr.io/ygreq/nexushub:latest
     container_name: nexushub
     restart: unless-stopped
     ports:
