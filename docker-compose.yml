@@ -8,6 +8,8 @@ services:
       context: .
       dockerfile: Dockerfile
     image: nexushub:latest
+    # Always build locally from the Dockerfile (never try to pull from a registry)
+    pull_policy: build
     container_name: nexushub
     restart: unless-stopped
     ports:
