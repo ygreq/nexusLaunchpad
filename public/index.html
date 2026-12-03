@@ -73,7 +73,8 @@
       border-radius: 12px;
       background: rgba(99, 102, 241, 0.06);
     }
-    .dragging-card {
+    .dragging-card,
+    .dragging-tab {
       opacity: 0.45;
     }
     .drag-over-card {
@@ -1054,6 +1055,7 @@
     // Render Category tabs
     function renderCategoryTabs() {
       const container = document.getElementById('categoryTabs');
+      const favCount = appConfig.services.filter(s => s.favorite).length;
       let html = `
         <button 
           onclick="filterCategory('all')" 
@@ -1064,6 +1066,19 @@
           <span class="flex flex-col leading-tight">
             <span class="font-medium">All Services</span>
             <span class="text-[11px] opacity-70 font-mono">${appConfig.services.length} services</span>
+          </span>
+        </button>
+        <button 
+          onclick="filterCategory('favorites')" 
+          class="tab-drop-target cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'favorites' ? 'bg-amber-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+          data-category="favorites"
+          ondragover="tabDragOver(event)" ondragleave="tabDragLeave(event)" ondrop="tabDrop(event, 'favorites')"
+          title="Drop a service card here to add it to Favorites"
+        >
+          <i data-lucide="star" class="w-4 h-4 ${!activeTag && currentFilter === 'favorites' ? 'text-white' : 'text-amber-400'} opacity-85 pointer-events-none flex-shrink-0"></i>
+          <span class="flex flex-col leading-tight">
+            <span class="font-medium">Favorites</span>
+            <span class="text-[11px] opacity-70 font-mono">${favCount} services</span>
           </span>
         </button>
         <button 
@@ -1090,18 +1105,17 @@
         </button>
       `;
 
-      appConfig.categories.forEach(cat => {
-        const count = cat.id === 'favorites'
-          ? appConfig.services.filter(s => s.favorite).length
-          : appConfig.services.filter(s => s.category === cat.id).length;
+      appConfig.categories.filter(cat => cat.id !== 'favorites').forEach(cat => {
+        const count = appConfig.services.filter(s => s.category === cat.id).length;
         const isActive = !activeTag && currentFilter === cat.id;
         html += `
-          <span class="tab-drop-target inline-flex items-start gap-0.5 pl-3 pr-1 py-1.5 rounded-lg transition-all whitespace-nowrap ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+          <span class="tab-drop-target inline-flex items-center gap-1 pl-2 pr-1 py-1.5 rounded-lg transition-all whitespace-nowrap cursor-grab active:cursor-grabbing ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
             data-category="${cat.id}"
             draggable="true" ondragstart="tabDragStart(event, '${cat.id}')" ondragend="dragEnd(event)"
             ondragover="tabDragOver(event)" ondragleave="tabDragLeave(event)" ondrop="tabDrop(event, '${cat.id}')"
             title="Drag to reorder categories, or drop a service card here to move it"
           >
+            <i data-lucide="grip-vertical" class="w-3.5 h-3.5 opacity-40 hover:opacity-80 pointer-events-none flex-shrink-0"></i>
             <button onclick="filterCategory('${cat.id}')" class="cat-tab flex items-center gap-2 text-left" data-category="${cat.id}">
               <i data-lucide="${iconMap[cat.icon] || 'folder'}" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
               <span class="flex flex-col leading-tight">
@@ -1249,11 +1263,14 @@
         // Calculate online count in category
         const catOnlineCount = catServices.filter(s => s.port && liveStatus[s.id]?.online).length;
 
+        const isVirtualCat = cat.id.startsWith('__');
         html += `
           <section class="space-y-4">
             <!-- Category Header -->
-            <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+            <div class="tab-drop-target flex items-center justify-between border-b border-slate-800/80 pb-2.5 ${!isVirtualCat ? 'cursor-grab active:cursor-grabbing rounded-lg px-1 -mx-1' : ''}"
+              ${!isVirtualCat ? `draggable="true" ondragstart="tabDragStart(event, '${cat.id}')" ondragend="dragEnd(event)" ondragover="tabDragOver(event)" ondragleave="tabDragLeave(event)" ondrop="tabDrop(event, '${cat.id}')" title="Drag to reorder categories"` : ''}>
               <div class="flex items-center gap-2.5">
+                ${!isVirtualCat ? `<i data-lucide="grip-vertical" class="w-4 h-4 text-slate-600 hover:text-slate-400 pointer-events-none flex-shrink-0"></i>` : ''}
                 <div class="w-7 h-7 rounded-lg bg-surface-800 border border-slate-700 flex items-center justify-center text-brand-400">
                   <i data-lucide="${iconMap[cat.icon] || 'folder'}" class="w-4 h-4"></i>
                 </div>
@@ -2150,7 +2167,7 @@
       }
       document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
       document.querySelectorAll('.drag-over-card').forEach(el => el.classList.remove('drag-over-card', 'drag-before', 'drag-after'));
-      document.querySelectorAll('.dragging-card').forEach(el => el.classList.remove('dragging-card'));
+      document.querySelectorAll('.dragging-card, .dragging-tab').forEach(el => el.classList.remove('dragging-card', 'dragging-tab'));
     }
 
     function gridDragOver(e) {
@@ -2417,6 +2434,8 @@
       draggedCatId = catId;
       e.dataTransfer.setData('application/x-nexuslaunchpad-category', catId);
       e.dataTransfer.effectAllowed = 'move';
+      const el = e.currentTarget;
+      if (el) setTimeout(() => el.classList.add('dragging-tab'), 0);
       e.stopPropagation();
     }
 
@@ -2424,15 +2443,22 @@
       e.preventDefault();
       e.stopPropagation();
       e.currentTarget.classList.remove('drag-over');
-      // Service card dropped on tab -> move service
+      // Service card dropped on tab -> move service (or favorite if dropped on Favorites)
       const svcData = e.dataTransfer.getData('application/x-nexuslaunchpad-service') || e.dataTransfer.getData('application/x-nexushub-service');
       if (svcData || draggedServiceId) {
+        if (targetCatId === 'favorites') {
+          const serviceId = svcData || draggedServiceId;
+          draggedServiceId = null;
+          const svc = appConfig.services.find(s => s.id === serviceId);
+          if (svc && !svc.favorite) await toggleFavorite(serviceId);
+          return;
+        }
         return dropOnCategory(e, targetCatId);
       }
       // Category tab dropped on tab -> reorder
       const srcId = e.dataTransfer.getData('application/x-nexuslaunchpad-category') || e.dataTransfer.getData('application/x-nexushub-category') || draggedCatId;
       draggedCatId = null;
-      if (!srcId || srcId === targetCatId) return;
+      if (!srcId || srcId === targetCatId || srcId === 'favorites' || targetCatId === 'favorites') return;
       const ids = appConfig.categories.map(c => c.id);
       const from = ids.indexOf(srcId);
       const to = ids.indexOf(targetCatId);
