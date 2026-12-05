@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
-  <title id="title">Nexus Launchpad app icon</title>
+  <title id="title">Nexus Launcher app icon</title>
   <rect x="4" y="4" width="248" height="248" rx="54" fill="#111214" stroke="#27292E" stroke-width="4"/>
   <g id="symbol" transform="translate(38, 38) scale(0.703125)">
     <path id="n-base" fill="#F4F4F2" d="M 34 224 V 32 H 78 L 189 224 H 140 L 84 127 V 224 Z"/>

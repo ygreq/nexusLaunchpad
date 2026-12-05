@@ -1,15 +1,15 @@
-# <img src="public/brand/nexus-launchpad-app-icon.svg" width="36" height="36" align="absmiddle" alt="Nexus Launchpad" /> Nexus Launchpad
+# <img src="public/brand/nexus-launcher-app-icon.svg" width="36" height="36" align="absmiddle" alt="Nexus Launcher" /> Nexus Launcher
 ### Unified Workstation & Homelab Command Center
 
-**Nexus Launchpad** is an open-source, ultra-fast, single-engine dashboard and service manager. It provides a centralized command center to control, monitor, organize, and launch your applications across both **Windows desktop workstations** and **Docker homelab infrastructure**.
+**Nexus Launcher** is an open-source, ultra-fast, single-engine dashboard and service manager. It provides a centralized command center to control, monitor, organize, and launch your applications across both **Windows desktop workstations** and **Docker homelab infrastructure**.
 
-![Nexus Launchpad Dashboard](assets/screenshot.png)
+![Nexus Launcher Dashboard](assets/screenshot.png)
 
 ---
 
 ## ⚡ One Unified Engine, Two Deployments
 
-Nexus Launchpad auto-detects its environment via the `NEXUSHUB_PROVIDER` switch (`windows` or `docker`):
+Nexus Launcher auto-detects its environment via the `NEXUSHUB_PROVIDER` switch (`windows` or `docker`):
 
 | Environment | Purpose | Core Capabilities |
 | :--- | :--- | :--- |
@@ -45,7 +45,7 @@ Nexus Launchpad auto-detects its environment via the `NEXUSHUB_PROVIDER` switch 
 ## 🖥️ Workstation Quick Launch (Windows)
 
 1. **Desktop Application Launch**:
-   Launch `NexusLaunchpad.exe` (or `start_tray.bat`). It runs as a true native Windows desktop application with an embedded WebView2 runtime, custom window controls, taskbar pinning support, and an integrated system tray companion.
+   Launch `NexusLauncher.exe` (or `start_tray.bat`). It runs as a true native Windows desktop application with an embedded WebView2 runtime, custom window controls, taskbar pinning support, and an integrated system tray companion.
 2. **Terminal Launch**:
    ```cmd
    cd C:\path\to\nexusLaunchpad
@@ -57,7 +57,7 @@ Nexus Launchpad auto-detects its environment via the `NEXUSHUB_PROVIDER` switch 
 
 ## 🐳 Homelab Deployment (Docker Compose)
 
-Nexus Launchpad builds directly from GitHub on OMV or Linux servers:
+Nexus Launcher builds directly from GitHub on OMV or Linux servers:
 
 ```yaml
 services:
@@ -86,10 +86,10 @@ docker compose up -d --build
 
 ## 📁 Configuration File Structure
 
-Nexus Launchpad supports rich YAML configurations (`config.yaml` for workstation, `config.omv.yaml` for Docker):
+Nexus Launcher supports rich YAML configurations (`config.yaml` for workstation, `config.omv.yaml` for Docker):
 
 ```yaml
-title: Nexus Launchpad
+title: Nexus Launcher
 subtitle: Homelab Command Center
 node: "OMV Server (Docker · Homelab)"
 port: 3334
@@ -131,7 +131,7 @@ Each entry in the `services:` list accepts the following configuration propertie
 | `port` | `number` | `null` | Primary TCP port monitored via socket ping for live status verification (`Online` vs `Stopped`). |
 | `secondaryPort`| `number` | `null` | Optional secondary TCP port monitored by health checks. |
 | `url` | `string` | `null` | Web address of the service (e.g. `http://localhost:8000`), used for quick web launch from the UI. |
-| `autoOpen` | `boolean` | `true` | **Automatic Browser Launch**: If `true` (and `url` is defined), NexusLaunchpad automatically opens the URL in the system's default browser once the service becomes online. Set to `false` for standalone desktop apps that manage their own windows (e.g. CalibreCompanion, AudiobookConverter) or background CLI workers without a web interface. |
+| `autoOpen` | `boolean` | `true` | **Automatic Browser Launch**: If `true` (and `url` is defined), NexusLauncher automatically opens the URL in the system's default browser once the service becomes online. Set to `false` for standalone desktop apps that manage their own windows (e.g. CalibreCompanion, AudiobookConverter) or background CLI workers without a web interface. |
 | `startCmd` | `string` | `null` | Launch command executed on Windows (e.g. `.bat` script, executable, `python script.py`, `npm start`). |
 | `stopCmd` | `string` | `null` | Custom termination command. If omitted, shutdown is handled automatically via port release or `killNames`. |
 | `cwd` | `string` | `null` | Working directory (*Current Working Directory*) from which the process is launched. Supports Windows environment variables (e.g. `%LOCALAPPDATA%`, `%USERPROFILE%`). |

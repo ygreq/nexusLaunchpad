@@ -1,7 +1,7 @@
-Add-Type -AssemblyName System.Drawing
+﻿Add-Type -AssemblyName System.Drawing
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
-$icoPath = Join-Path $scriptDir "NexusLaunchpad.ico"
+$icoPath = Join-Path $scriptDir "NexusLauncher.ico"
 $pngPath = Join-Path $scriptDir "public\favicon.png"
 
 # Sizes to generate for a professional Windows .ico

@@ -1,4 +1,4 @@
-Add-Type -AssemblyName System.Windows.Forms
+﻿Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
@@ -31,7 +31,7 @@ if ($portCheck) {
     Exit
 }
 
-# Spawn Nexus Launchpad Node.js server in a hidden background process
+# Spawn Nexus Launcher Node.js server in a hidden background process
 $processInfo = New-Object System.Diagnostics.ProcessStartInfo
 $processInfo.FileName = "node"
 $processInfo.Arguments = "server.js"
@@ -43,13 +43,13 @@ $global:nexusProcess = $null
 try {
     $global:nexusProcess = [System.Diagnostics.Process]::Start($processInfo)
 } catch {
-    [System.Windows.Forms.MessageBox]::Show("Failed to start Nexus Launchpad background server. Ensure Node.js is installed.", "Nexus Launchpad Error", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error)
+    [System.Windows.Forms.MessageBox]::Show("Failed to start Nexus Launcher background server. Ensure Node.js is installed.", "Nexus Launcher Error", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error)
     Exit
 }
 
 # Create System Tray Icon with 🚀 Rocket Icon
 $trayIcon = New-Object System.Windows.Forms.NotifyIcon
-$icoPath = Join-Path $scriptDir "NexusLaunchpad.ico"
+$icoPath = Join-Path $scriptDir "NexusLauncher.ico"
 
 if (Test-Path $icoPath) {
     $trayIcon.Icon = New-Object System.Drawing.Icon($icoPath)
@@ -67,7 +67,7 @@ if (Test-Path $icoPath) {
     $trayIcon.Icon = [System.Drawing.Icon]::FromHandle($iconHandle)
 }
 
-$trayIcon.Text = "Nexus Launchpad (Port 3333)"
+$trayIcon.Text = "Nexus Launcher (Port 3333)"
 $trayIcon.Visible = $true
 
 # Helper to stop the server cleanly
@@ -81,7 +81,7 @@ function Stop-Server {
 # Context Menu
 $contextMenu = New-Object System.Windows.Forms.ContextMenuStrip
 
-$menuOpen = New-Object System.Windows.Forms.ToolStripMenuItem("🚀 Open Nexus Launchpad")
+$menuOpen = New-Object System.Windows.Forms.ToolStripMenuItem("🚀 Open Nexus Launcher")
 $menuOpen.Font = New-Object System.Drawing.Font($menuOpen.Font, [System.Drawing.FontStyle]::Bold)
 $menuOpen.Add_Click({ Open-NexusApp })
 
@@ -92,10 +92,10 @@ $menuRestart.Add_Click({
     Stop-Server
     Start-Sleep -Seconds 1
     $global:nexusProcess = [System.Diagnostics.Process]::Start($processInfo)
-    $trayIcon.ShowBalloonTip(2000, "Nexus Launchpad Restarted", "Background server process refreshed.", [System.Windows.Forms.ToolTipIcon]::Info)
+    $trayIcon.ShowBalloonTip(2000, "Nexus Launcher Restarted", "Background server process refreshed.", [System.Windows.Forms.ToolTipIcon]::Info)
 })
 
-$menuExit = New-Object System.Windows.Forms.ToolStripMenuItem("⏹️ Exit Nexus Launchpad")
+$menuExit = New-Object System.Windows.Forms.ToolStripMenuItem("⏹️ Exit Nexus Launcher")
 $menuExit.Add_Click({
     Stop-Server
     $trayIcon.Visible = $false
@@ -115,7 +115,7 @@ $trayIcon.ContextMenuStrip = $contextMenu
 $trayIcon.Add_DoubleClick({ Open-NexusApp })
 
 # Show initial balloon tip
-$trayIcon.ShowBalloonTip(2500, "Nexus Launchpad Running", "Nexus Launchpad is active in the system tray. Double-click to open.", [System.Windows.Forms.ToolTipIcon]::Info)
+$trayIcon.ShowBalloonTip(2500, "Nexus Launcher Running", "Nexus Launcher is active in the system tray. Double-click to open.", [System.Windows.Forms.ToolTipIcon]::Info)
 
 # Hook clean exit
 [System.AppDomain]::CurrentDomain.add_ProcessExit({

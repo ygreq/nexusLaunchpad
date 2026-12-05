@@ -11,13 +11,13 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace NexusLaunchpad
+namespace NexusLauncher
 {
     static class Program
     {
-        private const string AppUserModelId = "Nexus.NexusLaunchpad";
-        private const string MutexName = "Global\\NexusLaunchpad_SingleInstance_Mutex";
-        private const string WindowMessageName = "NexusLaunchpad_ShowMainWindow_Msg";
+        private const string AppUserModelId = "Nexus.NexusLauncher";
+        private const string MutexName = "Global\\NexusLauncher_SingleInstance_Mutex";
+        private const string WindowMessageName = "NexusLauncher_ShowMainWindow_Msg";
 
         [DllImport("shell32.dll", SetLastError = true)]
         private static extern void SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string AppID);
@@ -37,7 +37,7 @@ namespace NexusLaunchpad
         static void Main(string[] args)
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string logPath = Path.Combine(baseDir, "launchpad.log");
+            string logPath = Path.Combine(baseDir, "launcher.log");
             Action<string> log = msg => {
                 try { File.AppendAllText(logPath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + msg + "\r\n"); } catch {}
             };
@@ -107,7 +107,7 @@ namespace NexusLaunchpad
             appDir = directory;
             log = logCallback ?? (s => {});
             log("MainWindow constructor starting");
-            showMessageId = Program.RegisterWindowMessage("NexusLaunchpad_ShowMainWindow_Msg");
+            showMessageId = Program.RegisterWindowMessage("NexusLauncher_ShowMainWindow_Msg");
 
             try
             {
@@ -133,14 +133,14 @@ namespace NexusLaunchpad
 
         private void InitializeWindow()
         {
-            Text = "Nexus Launchpad";
+            Text = "Nexus Launcher";
             Size = new Size(1440, 920);
             MinimumSize = new Size(800, 600);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(15, 23, 42); // Slate-900 background
 
             // Load application icon
-            string icoPath = Path.Combine(appDir, "NexusLaunchpad.ico");
+            string icoPath = Path.Combine(appDir, "NexusLauncher.ico");
             if (File.Exists(icoPath))
             {
                 try
@@ -174,14 +174,14 @@ namespace NexusLaunchpad
             log("notifyIcon instantiated");
             notifyIcon.Icon = this.Icon;
             log("notifyIcon.Icon set");
-            notifyIcon.Text = "Nexus Launchpad (Port 3333)";
+            notifyIcon.Text = "Nexus Launcher (Port 3333)";
             log("notifyIcon.Text set");
             notifyIcon.Visible = true;
             log("notifyIcon.Visible set to true");
 
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem showItem = new ToolStripMenuItem("🚀 Show Nexus Launchpad", null, (s, e) => ShowAndActivate());
+            ToolStripMenuItem showItem = new ToolStripMenuItem("🚀 Show Nexus Launcher", null, (s, e) => ShowAndActivate());
             showItem.Font = new Font(showItem.Font, FontStyle.Bold);
             menu.Items.Add(showItem);
 
@@ -200,7 +200,7 @@ namespace NexusLaunchpad
 
             menu.Items.Add(new ToolStripSeparator());
 
-            menu.Items.Add(new ToolStripMenuItem("⏹️ Exit Nexus Launchpad", null, (s, e) =>
+            menu.Items.Add(new ToolStripMenuItem("⏹️ Exit Nexus Launcher", null, (s, e) =>
             {
                 isExiting = true;
                 Close();
@@ -229,7 +229,7 @@ namespace NexusLaunchpad
             try
             {
                 string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string userDataFolder = Path.Combine(localAppData, "NexusLaunchpad", "WebView2Data");
+                string userDataFolder = Path.Combine(localAppData, "NexusLauncher", "WebView2Data");
                 Directory.CreateDirectory(userDataFolder);
                 log("UserDataFolder ready: " + userDataFolder);
 
@@ -270,7 +270,7 @@ namespace NexusLaunchpad
                 log("WebView2 init ex: " + ex.ToString());
                 MessageBox.Show(
                     "Error initializing WebView2 environment:\n" + ex.Message + "\n\nMake sure Microsoft Edge WebView2 runtime is installed.",
-                    "Nexus Launchpad Error",
+                    "Nexus Launcher Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -331,7 +331,7 @@ namespace NexusLaunchpad
 
             if (notifyIcon != null)
             {
-                notifyIcon.ShowBalloonTip(2000, "Nexus Launchpad", "Background server process refreshed.", ToolTipIcon.Info);
+                notifyIcon.ShowBalloonTip(2000, "Nexus Launcher", "Background server process refreshed.", ToolTipIcon.Info);
             }
 
             if (webView != null && webView.CoreWebView2 != null)
@@ -454,8 +454,8 @@ namespace NexusLaunchpad
                     hasShownTrayBalloon = true;
                     notifyIcon.ShowBalloonTip(
                         3000,
-                        "Nexus Launchpad",
-                        "Nexus Launchpad is minimized to the system tray. Right-click the tray icon to exit.",
+                        "Nexus Launcher",
+                        "Nexus Launcher is minimized to the system tray. Right-click the tray icon to exit.",
                         ToolTipIcon.Info
                     );
                 }

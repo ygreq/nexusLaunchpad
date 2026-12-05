@@ -1,5 +1,5 @@
 /**
- * NexusLaunchpad shared engine — adapters/docker.js
+ * NexusLauncher shared engine - adapters/docker.js
  * OMV provider: Docker Engine via unix socket, zero dependencies.
  *
  * Service schema (config.omv.yaml):
@@ -38,7 +38,7 @@ function rawSockRequest(method, fullPath, body = null) {
       res.on('end', () => resolve({ status: res.statusCode, body: data }));
     });
     req.on('error', (err) => {
-      console.error(`[NexusLaunchpad/docker] Socket error on ${method} ${fullPath}:`, err.message);
+      console.error(`[NexusLauncher/docker] Socket error on ${method} ${fullPath}:`, err.message);
       reject(err);
     });
     if (body) req.write(JSON.stringify(body));
@@ -54,12 +54,12 @@ async function getApiPrefix() {
       const parsed = JSON.parse(res.body || '{}');
       if (parsed.ApiVersion) {
         negotiatedApiPrefix = `/v${parsed.ApiVersion}`;
-        console.log(`[NexusLaunchpad/docker] Connected to Docker socket (${SOCK}). Daemon API: ${negotiatedApiPrefix}`);
+        console.log(`[NexusLauncher/docker] Connected to Docker socket (${SOCK}). Daemon API: ${negotiatedApiPrefix}`);
         return negotiatedApiPrefix;
       }
     }
   } catch (err) {
-    console.warn(`[NexusLaunchpad/docker] /version check failed (${err.message}). Falling back to unversioned API.`);
+    console.warn(`[NexusLauncher/docker] /version check failed (${err.message}). Falling back to unversioned API.`);
   }
   negotiatedApiPrefix = '';
   return negotiatedApiPrefix;
@@ -72,7 +72,7 @@ async function sockRequest(method, apiPath, body = null, query = '') {
     let r = await rawSockRequest(method, fullPath, body);
     // If versioned request failed with 400 (e.g. version mismatch), retry unversioned
     if (r.status === 400 && prefix !== '') {
-      console.warn(`[NexusLaunchpad/docker] Request ${fullPath} got 400. Retrying unversioned: ${apiPath}${query}`);
+      console.warn(`[NexusLauncher/docker] Request ${fullPath} got 400. Retrying unversioned: ${apiPath}${query}`);
       negotiatedApiPrefix = '';
       fullPath = `${apiPath}${query}`;
       r = await rawSockRequest(method, fullPath, body);
@@ -92,12 +92,12 @@ async function listContainers() {
   try {
     const r = await sockRequest('GET', '/containers/json', null, '?all=1');
     if (r.status !== 200) {
-      console.error(`[NexusLaunchpad/docker] /containers/json status ${r.status}: ${r.body}`);
+      console.error(`[NexusLauncher/docker] /containers/json status ${r.status}: ${r.body}`);
       return [];
     }
     return JSON.parse(r.body || '[]');
   } catch (e) {
-    console.error(`[NexusLaunchpad/docker] Failed to list containers from ${SOCK}:`, e.message);
+    console.error(`[NexusLauncher/docker] Failed to list containers from ${SOCK}:`, e.message);
     return [];
   }
 }
@@ -247,12 +247,15 @@ function openFolder(service) {
 async function removeServiceStack(service, { removeContainers = false, deleteCompose = false } = {}) {
   const stackName = String(service.stack || service.id || '').trim();
   const isSelf =
+    service.id === 'nexuslauncher-self' ||
     service.id === 'nexuslaunchpad-self' ||
+    stackName.toLowerCase() === 'nexuslauncher' ||
     stackName.toLowerCase() === 'nexuslaunchpad' ||
+    String(service.container || '').toLowerCase() === 'nexuslauncher' ||
     String(service.container || '').toLowerCase() === 'nexuslaunchpad';
 
   if (isSelf) {
-    return { success: false, message: 'Cannot remove Nexus Launchpad container or compose stack from within itself.' };
+    return { success: false, message: 'Cannot remove Nexus Launcher container or compose stack from within itself.' };
   }
 
   const removedContainers = [];
@@ -268,7 +271,7 @@ async function removeServiceStack(service, { removeContainers = false, deleteCom
     for (const c of all) {
       if (!c || !c.Id || seen.has(c.Id)) continue;
       const names = (c.Names || []).map((n) => n.replace(/^\//, '').toLowerCase());
-      if (names.includes('nexuslaunchpad')) continue;
+      if (names.includes('nexuslauncher') || names.includes('nexuslaunchpad')) continue;
 
       const composeProject = ((c.Labels || {})['com.docker.compose.project'] || '').toLowerCase();
       if ((stackLower && composeProject === stackLower) || matchId(service, c)) {
@@ -316,7 +319,7 @@ async function removeServiceStack(service, { removeContainers = false, deleteCom
           deletedComposePath = targetDir;
         } catch (err) {
           if (err.code === 'EROFS' || err.code === 'EACCES') {
-            errors.push(`Cannot delete ${targetDir} (${err.code}). Ensure ${COMPOSE_DIR} is mounted read-write (not :ro) in nexuslaunchpad.yml.`);
+            errors.push(`Cannot delete ${targetDir} (${err.code}). Ensure ${COMPOSE_DIR} is mounted read-write (not :ro) in nexuslauncher.yml.`);
           } else {
             errors.push(`Failed to delete ${targetDir}: ${err.message}`);
           }

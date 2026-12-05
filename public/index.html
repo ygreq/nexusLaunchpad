@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#080c14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Nexus Launchpad — Workstation Command Center</title>
-  <link rel="icon" type="image/svg+xml" href="/brand/nexus-launchpad-app-icon.svg">
+  <title>Nexus Launcher - Workstation Command Center</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/nexus-launcher-app-icon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -123,11 +123,11 @@
       
       <!-- Logo & Profile -->
       <div class="flex items-center gap-3.5 w-full md:w-auto">
-        <img src="/brand/nexus-launchpad-app-icon.svg" alt="Nexus Launchpad" class="w-10 h-10 rounded-xl object-cover shadow-lg shadow-brand-500/20 flex-shrink-0">
+        <img src="/brand/nexus-launcher-app-icon.svg" alt="Nexus Launcher" class="w-10 h-10 rounded-xl object-cover shadow-lg shadow-brand-500/20 flex-shrink-0">
         <div>
           <div class="flex items-center gap-2">
             <h1 id="headerTitle" class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              Nexus Launchpad
+              Nexus Launcher
               <span class="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">v1.0</span>
             </h1>
           </div>
@@ -241,7 +241,7 @@
     <!-- FOOTER / SUPPORT -->
     <footer class="mt-16 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
       <div class="flex items-center gap-2">
-        <span class="font-medium text-slate-400">Nexus Launchpad</span>
+        <span class="font-medium text-slate-400">Nexus Launcher</span>
         <span>•</span>
         <span>Unified Command Center</span>
       </div>
@@ -477,7 +477,7 @@
 
       <div class="space-y-2 text-xs text-slate-300 bg-surface-900/60 p-3.5 rounded-xl border border-slate-800">
         <p>Are you sure you want to remove <strong id="deleteServiceName" class="text-white font-semibold"></strong> from your dashboard?</p>
-        <p class="text-slate-400">By default, this only removes its card from Nexus Launchpad. <span class="text-slate-300 font-medium">Your containers and compose files are untouched unless you check an option below.</span></p>
+        <p class="text-slate-400">By default, this only removes its card from Nexus Launcher. <span class="text-slate-300 font-medium">Your containers and compose files are untouched unless you check an option below.</span></p>
       </div>
 
       <!-- Optional Docker Server Cleanup (shown only for Docker services) -->
@@ -2106,7 +2106,7 @@
       document.getElementById('deleteServiceName').innerText = name;
 
       const svc = appConfig.services.find(s => s.id === id);
-      const isDockerSvc = svc && (svc.provider || appConfig.provider) === 'docker' && svc.id !== 'nexuslaunchpad-self' && (svc.stack || '').toLowerCase() !== 'nexuslaunchpad';
+      const isDockerSvc = svc && (svc.provider || appConfig.provider) === 'docker' && svc.id !== 'nexuslauncher-self' && svc.id !== 'nexuslaunchpad-self' && !['nexuslauncher', 'nexuslaunchpad'].includes((svc.stack || '').toLowerCase());
       const dockerOpts = document.getElementById('deleteDockerOptions');
       const cbContainers = document.getElementById('deleteRemoveContainers');
       const cbCompose = document.getElementById('deleteComposeFolder');
@@ -2174,7 +2174,7 @@
 
     function handleDragStart(e, serviceId) {
       draggedServiceId = serviceId;
-      e.dataTransfer.setData('application/x-nexuslaunchpad-service', serviceId);
+      e.dataTransfer.setData('application/x-nexuslauncher-service', serviceId);
       e.dataTransfer.setData('text/plain', serviceId);
       e.dataTransfer.effectAllowed = 'move';
       const card = e.currentTarget.closest('.glass-card');
@@ -2184,7 +2184,7 @@
 
     function dragStart(e, serviceId) {
       draggedServiceId = serviceId;
-      e.dataTransfer.setData('application/x-nexuslaunchpad-service', serviceId);
+      e.dataTransfer.setData('application/x-nexuslauncher-service', serviceId);
       e.dataTransfer.setData('text/plain', serviceId);
       e.dataTransfer.effectAllowed = 'move';
       const card = e.currentTarget;
@@ -2464,7 +2464,7 @@
     function tabDragStart(e, catId) {
       // Ignore when the drag starts on a service card (nested safety)
       draggedCatId = catId;
-      e.dataTransfer.setData('application/x-nexuslaunchpad-category', catId);
+      e.dataTransfer.setData('application/x-nexuslauncher-category', catId);
       e.dataTransfer.effectAllowed = 'move';
       const el = e.currentTarget;
       if (el) setTimeout(() => el.classList.add('dragging-tab'), 0);
@@ -2476,7 +2476,7 @@
       e.stopPropagation();
       e.currentTarget.classList.remove('drag-over');
       // Service card dropped on tab -> move service (or favorite if dropped on Favorites)
-      const svcData = e.dataTransfer.getData('application/x-nexuslaunchpad-service') || e.dataTransfer.getData('application/x-nexushub-service');
+      const svcData = e.dataTransfer.getData('application/x-nexuslauncher-service') || e.dataTransfer.getData('application/x-nexuslaunchpad-service') || e.dataTransfer.getData('application/x-nexushub-service');
       if (svcData || draggedServiceId) {
         if (targetCatId === 'favorites') {
           const serviceId = svcData || draggedServiceId;
@@ -2488,7 +2488,7 @@
         return dropOnCategory(e, targetCatId);
       }
       // Category tab dropped on tab -> reorder
-      const srcId = e.dataTransfer.getData('application/x-nexuslaunchpad-category') || e.dataTransfer.getData('application/x-nexushub-category') || draggedCatId;
+      const srcId = e.dataTransfer.getData('application/x-nexuslauncher-category') || e.dataTransfer.getData('application/x-nexuslaunchpad-category') || e.dataTransfer.getData('application/x-nexushub-category') || draggedCatId;
       draggedCatId = null;
       if (!srcId || srcId === targetCatId || srcId === 'favorites' || targetCatId === 'favorites') return;
       const ids = appConfig.categories.map(c => c.id);

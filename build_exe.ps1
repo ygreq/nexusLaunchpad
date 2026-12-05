@@ -1,7 +1,7 @@
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 Set-Location $scriptDir
 
-Write-Host "Building Nexus Launchpad Native Desktop Executable..." -ForegroundColor Cyan
+Write-Host "Building Nexus Launcher Native Desktop Executable..." -ForegroundColor Cyan
 
 # Locate modern Roslyn C# compiler (VS 2019/2022 Build Tools) or fallback to .NET Framework
 $cscCandidates = @(
@@ -46,9 +46,9 @@ if (-not (Test-Path $coreDll) -or -not (Test-Path $winFormsDll) -or -not (Test-P
     Remove-Item $tempExt -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-$icoPath = Join-Path $scriptDir "NexusLaunchpad.ico"
+$icoPath = Join-Path $scriptDir "NexusLauncher.ico"
 $srcPath = Join-Path $scriptDir "Program.cs"
-$outPath = Join-Path $scriptDir "NexusLaunchpad.exe"
+$outPath = Join-Path $scriptDir "NexusLauncher.exe"
 
 $references = @(
     "System.dll",
@@ -69,15 +69,15 @@ $args = @(
     "`"$srcPath`""
 )
 
-# If NexusLaunchpad.exe is running, kill it before overwriting
-$running = Get-Process -Name "NexusLaunchpad" -ErrorAction SilentlyContinue
+# If NexusLauncher.exe is running, kill it before overwriting
+$running = Get-Process -Name "NexusLauncher" -ErrorAction SilentlyContinue
 if ($running) {
-    Write-Host "Stopping running NexusLaunchpad process..." -ForegroundColor Yellow
+    Write-Host "Stopping running NexusLauncher process..." -ForegroundColor Yellow
     $running | Stop-Process -Force
     Start-Sleep -Milliseconds 500
 }
 
-Write-Host "Compiling NexusLaunchpad.exe..." -ForegroundColor Cyan
+Write-Host "Compiling NexusLauncher.exe..." -ForegroundColor Cyan
 & $csc $args
 
 if ($LASTEXITCODE -eq 0 -and (Test-Path $outPath)) {
