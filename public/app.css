@@ -534,10 +534,10 @@
 
 .svc-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
 }
 
 .svc-identity {
@@ -581,7 +581,7 @@
 
 .svc-title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2xs);
   font-size: var(--text-title);
   font-weight: 500;
@@ -593,9 +593,8 @@
 .svc-title a {
   text-decoration: none;
   color: var(--color-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .svc-title a:hover {
   text-decoration: underline;
@@ -605,6 +604,7 @@
 .svc-title .btn--icon-sm {
   width: 22px;
   height: 22px;
+  flex-shrink: 0;
 }
 
 .svc-sub {
@@ -650,8 +650,8 @@
 
 .svc-desc-wrap {
   position: relative;
-  min-height: 36px;
-  margin-bottom: var(--space-sm);
+  min-height: 0;
+  margin-bottom: var(--space-xs);
   font-size: var(--text-xs);
   line-height: 1.5;
 }
@@ -679,7 +679,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2xs);
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-sm);
 }
 
 .tag-btn {
@@ -704,7 +704,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
-  padding-top: var(--space-sm);
+  padding-top: var(--space-xs);
   border-top: var(--rule-hair) solid var(--color-rule-2);
 }
 
