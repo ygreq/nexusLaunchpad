@@ -1,460 +1,401 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080c14">
+  <meta name="description" content="Workstation and homelab service launcher for starting, stopping, and monitoring local and Docker services.">
+  <meta name="theme-color" content="#141311">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Nexus Launcher - Workstation Command Center</title>
   <link rel="icon" type="image/svg+xml" href="/brand/nexus-launcher-app-icon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- FontAwesome 6 icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-            },
-            surface: {
-              900: '#080c14',
-              850: '#0d1322',
-              800: '#131b2e',
-              700: '#1e293b',
-              600: '#334155',
-            }
-          }
-        }
+    (function () {
+      var saved = localStorage.getItem('nexus-theme-mode');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.dataset.mode = saved;
       }
-    }
+    })();
   </script>
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      overflow-x: hidden;
-    }
-    body {
-      background-color: #080c14;
-    }
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background-image: 
-        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
-        radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.05) 0px, transparent 50%);
-    }
-    .glass-card {
-      background: rgba(19, 27, 46, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      content-visibility: auto;
-      contain-intrinsic-size: auto 210px;
-    }
-    .glass-card:hover {
-      border-color: rgba(99, 102, 241, 0.35);
-      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 0 20px -5px rgba(99, 102, 241, 0.15);
-    }
-    .pulse-dot {
-      box-shadow: 0 0 10px #10b981;
-    }
-    .drag-over {
-      outline: 2px dashed #6366f1;
-      outline-offset: 4px;
-      border-radius: 12px;
-      background: rgba(99, 102, 241, 0.06);
-    }
-    .dragging-card,
-    .dragging-tab {
-      opacity: 0.45;
-    }
-    .drag-over-card {
-      outline: 2px solid #6366f1;
-      outline-offset: 2px;
-      border-radius: 12px;
-    }
-    .drag-over-card.drag-before {
-      box-shadow: 0 -3px 0 0 #6366f1;
-    }
-    .drag-over-card.drag-after {
-      box-shadow: 0 3px 0 0 #6366f1;
-    }
-    .tab-drop-target.drag-over {
-      outline: 2px dashed #6366f1;
-      outline-offset: 2px;
-      background: rgba(99, 102, 241, 0.12);
-    }
-    /* Custom scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #080c14;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #1e293b;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #334155;
-    }
-  </style>
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="min-h-screen text-slate-200 antialiased selection:bg-brand-600 selection:text-white pb-16">
+<body>
+  <a class="skip" href="#main">Skip to content</a>
 
   <!-- TOP APP HEADER -->
-  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-surface-900/80 backdrop-blur-md">
-    <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
-      
-      <!-- Logo & Profile -->
-      <div class="flex items-center gap-3.5 w-full md:w-auto">
-        <img src="/brand/nexus-launcher-app-icon.svg" alt="Nexus Launcher" class="w-10 h-10 rounded-xl object-cover shadow-lg shadow-brand-500/20 flex-shrink-0">
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 id="headerTitle" class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              Nexus Launcher
-              <span class="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">v1.0</span>
-            </h1>
+  <header class="app-header">
+    <div class="container header-bar">
+      <!-- Brand & Node -->
+      <div class="brand-lockup">
+        <img src="/brand/nexus-launcher-app-icon.svg" alt="" width="32" height="32" class="brand-mark">
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 id="headerTitle" class="brand-title">Nexus Launcher</h1>
+            <span class="brand-version">v1.0</span>
           </div>
-          <p class="text-xs text-slate-400 flex items-center gap-2 flex-wrap">
+          <div class="brand-meta">
             <span id="headerSubtitle">Unified Command Center</span>
-            <span class="text-slate-600">•</span>
-            <span id="headerNode" class="font-mono text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md flex items-center gap-1.5 cursor-help" title="Active Host Node">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+            <span id="headerNode" class="node-chip" title="Active Host Node">
+              <span class="status-sq status-sq--online" aria-hidden="true"></span>
               <span>Local Node</span>
             </span>
-          </p>
+          </div>
         </div>
       </div>
 
-      <!-- Quick Search & Actions -->
-      <div class="flex items-center gap-2.5 w-full md:w-auto">
-        <!-- Search Input -->
-        <div class="relative flex-1 md:w-72">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input 
-            type="text" 
-            id="searchInput" 
-            placeholder="Search services, ports, tags... (/)"
-            class="w-full bg-surface-800 border border-slate-700/80 rounded-lg pl-9 pr-8 py-2 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors"
+      <!-- Search & Controls -->
+      <div class="header-controls">
+        <div class="search-wrap">
+          <span data-lucide="search" class="search-icon" aria-hidden="true"></span>
+          <input
+            type="text"
+            id="searchInput"
+            aria-label="Search services, ports, or tags"
+            placeholder="Search services, ports, tags (/)"
+            class="search-input"
           >
-          <button id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          <button type="button" id="clearSearchBtn" class="search-clear hidden" aria-label="Clear search">
+            <span data-lucide="x" class="icon-xs" aria-hidden="true"></span>
           </button>
         </div>
 
-        <!-- Edit YAML Button -->
-        <button 
-          onclick="openConfigYaml()" 
-          class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-200 hover:text-white transition-all shadow-sm"
-          title="Open config.yaml in your text editor"
+        <!-- View Mode Toggle (Grid / Table) -->
+        <div class="btn-group" role="group" aria-label="Layout view">
+          <button
+            type="button"
+            id="viewGridBtn"
+            onclick="setViewMode('grid')"
+            class="btn btn--icon btn--quiet"
+            aria-label="Card grid view"
+            aria-pressed="true"
+            title="Card grid view"
+          >
+            <span data-lucide="layout-grid" class="icon-sm" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            id="viewTableBtn"
+            onclick="setViewMode('table')"
+            class="btn btn--icon btn--quiet"
+            aria-label="Dense table view"
+            aria-pressed="false"
+            title="Dense table view"
+          >
+            <span data-lucide="list" class="icon-sm" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <!-- Theme Mode Toggle (Light / Dark) -->
+        <button
+          type="button"
+          id="modeToggleBtn"
+          onclick="toggleColorMode()"
+          class="btn btn--icon btn--quiet"
+          aria-label="Toggle light or dark mode"
+          title="Switch light / dark mode"
         >
-          <i data-lucide="file-code" class="w-4 h-4 text-amber-400"></i>
-          <span class="hidden sm:inline">Edit YAML</span>
+          <span id="modeToggleIcon" data-lucide="sun-moon" class="icon-sm" aria-hidden="true"></span>
         </button>
 
-        <!-- Add Service Button -->
-        <button 
-          onclick="openAddModal()" 
-          class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-200 hover:text-white transition-all shadow-sm"
+        <!-- Edit YAML -->
+        <button
+          type="button"
+          onclick="openConfigYaml()"
+          class="btn btn--quiet"
+          title="Open config.yaml in editor"
+        >
+          <span data-lucide="file-code" class="icon-sm" aria-hidden="true"></span>
+          <span class="btn-label-hide-sm">Edit YAML</span>
+        </button>
+
+        <!-- Add Service (Single primary action in header) -->
+        <button
+          type="button"
+          onclick="openAddModal()"
+          class="btn btn--primary"
           title="Add a custom service or batch file"
         >
-          <i data-lucide="plus" class="w-4 h-4 text-emerald-400"></i>
-          <span class="hidden sm:inline">Add Service</span>
+          <span data-lucide="plus" class="icon-sm" aria-hidden="true"></span>
+          <span class="btn-label-hide-sm">Add Service</span>
         </button>
 
-        <!-- Refresh Button -->
-        <button 
-          id="refreshBtn" 
-          onclick="manualRefresh()" 
-          class="p-2 text-slate-400 hover:text-white rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 transition-all"
+        <!-- Refresh Telemetry -->
+        <button
+          type="button"
+          id="refreshBtn"
+          onclick="manualRefresh()"
+          class="btn btn--icon btn--quiet"
+          aria-label="Refresh port telemetry"
           title="Refresh Port Telemetry"
         >
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span data-lucide="refresh-cw" class="icon-sm" aria-hidden="true"></span>
         </button>
       </div>
     </div>
 
-    <!-- STATUS BAR -->
-    <div class="bg-surface-850/60 border-t border-slate-800/50 px-4 sm:px-6 lg:px-8 py-2.5">
-      <div class="max-w-[1600px] w-full mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
-        
-        <!-- Live System Summary -->
-        <div class="flex items-center gap-4 text-slate-400">
-          <div class="flex items-center gap-2">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
-            <span><strong id="activeCount" class="text-emerald-400 font-semibold">0</strong> Active</span>
+    <!-- TELEMETRY STRIP -->
+    <div class="telemetry-bar">
+      <div class="container telemetry-inner">
+        <div class="stat-strip" role="status" aria-live="polite">
+          <div class="stat-item">
+            <span class="status-sq status-sq--online" aria-hidden="true"></span>
+            <strong id="activeCount" class="stat-val stat-val--online">0</strong>
+            <span>Active</span>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-600"></span>
-            <span><strong id="offlineCount" class="text-slate-300 font-semibold">0</strong> Stopped</span>
+          <div class="stat-item">
+            <span class="status-sq status-sq--stopped" aria-hidden="true"></span>
+            <strong id="offlineCount" class="stat-val">0</strong>
+            <span>Stopped</span>
           </div>
-          <div class="text-slate-500 hidden sm:inline">|</div>
-          <div class="text-slate-400 hidden sm:inline">
-            <span id="totalServicesCount">0</span> Registered Services
+          <div class="stat-item">
+            <strong id="totalServicesCount" class="stat-val">0</strong>
+            <span>Registered Services</span>
           </div>
         </div>
-
+        <div class="telemetry-hint btn-label-hide-sm">
+          Press <kbd class="kbd">/</kbd> to filter
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- MAIN DASHBOARD CONTENT -->
-  <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-    
-    <!-- Category Filter Tabs -->
-    <div id="categoryTabs" class="flex flex-wrap items-center gap-2 pb-4 mb-6 border-b border-slate-800 text-sm">
-      <button 
-        onclick="filterCategory('all')" 
-        class="cat-tab active px-3.5 py-1.5 rounded-lg font-medium transition-all bg-brand-600 text-white shadow-sm"
+  <!-- MAIN WORKSPACE -->
+  <main id="main" class="container app-main">
+    <!-- Category Filter Strip -->
+    <div id="categoryTabs" class="category-strip" role="tablist" aria-label="Service categories">
+      <button
+        type="button"
+        onclick="filterCategory('all')"
+        class="cat-tab is-active"
         data-category="all"
       >
         All Services
       </button>
-      <!-- Populated dynamically -->
     </div>
 
-    <!-- SERVICES CONTAINER (Grouped by Category) -->
-    <div id="servicesContainer" class="space-y-12">
-      <!-- Loading Skeleton -->
-      <div class="text-center py-20">
-        <i data-lucide="loader-2" class="w-8 h-8 text-brand-500 animate-spin mx-auto mb-3"></i>
-        <p class="text-slate-400">Loading ecosystem catalog...</p>
+    <!-- Services Ledger -->
+    <div id="servicesContainer" class="services-stack">
+      <div class="state-panel">
+        <span data-lucide="loader-2" class="icon-md is-spinning" aria-hidden="true"></span>
+        <p>Loading service catalog…</p>
       </div>
     </div>
 
-    <!-- FOOTER / SUPPORT -->
-    <footer class="mt-16 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-      <div class="flex items-center gap-2">
-        <span class="font-medium text-slate-400">Nexus Launcher</span>
-        <span>•</span>
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span class="footer-brand">Nexus Launcher</span>
         <span>Unified Command Center</span>
       </div>
-      <div class="flex items-center gap-3">
-        <span class="text-slate-400">If you find this project useful:</span>
-        <a 
-          href="https://buymeacoffee.com/ygreq" 
-          target="_blank" 
-          rel="noopener" 
+      <div class="footer-right">
+        <span>If you find this project useful:</span>
+        <a
+          href="https://buymeacoffee.com/ygreq"
+          target="_blank"
+          rel="noopener"
           onclick="openExternalLink(event, 'https://buymeacoffee.com/ygreq')"
-          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 border border-amber-500/30 transition-all font-medium shadow-sm"
+          class="btn btn--sm btn--quiet"
           title="Buy Me a Coffee (opens in default browser)"
         >
-          <i data-lucide="coffee" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span data-lucide="coffee" class="icon-xs" aria-hidden="true"></span>
           <span>Buy Me a Coffee</span>
         </a>
       </div>
     </footer>
-
   </main>
 
-  <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none"></div>
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
 
   <!-- ADD SERVICE MODAL -->
-  <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface-850 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
-      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
-        <h3 class="text-lg font-bold text-white flex items-center gap-2">
-          <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i>
-          Add New Local Service
-        </h3>
-        <button onclick="closeAddModal()" class="text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+  <div id="addModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-panel ticks">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span data-lucide="plus-square" class="icon-md" aria-hidden="true"></span>
+          <h2 id="addModalTitle" class="modal-title">Add New Local Service</h2>
+        </div>
+        <button type="button" onclick="closeAddModal()" class="btn btn--icon-sm" aria-label="Close modal">
+          <span data-lucide="x" class="icon-md" aria-hidden="true"></span>
         </button>
       </div>
 
-      <form id="addServiceForm" onsubmit="handleAddService(event)" class="space-y-3.5 text-sm">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Service Name *</label>
-          <input type="text" id="addName" required placeholder="e.g. My New AI Tool" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
+      <form id="addServiceForm" onsubmit="handleAddService(event)" class="modal-body-scroll">
+        <div class="field">
+          <label for="addName" class="field-label">Service Name *</label>
+          <input type="text" id="addName" required placeholder="e.g. My New AI Tool" class="input">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Category *</label>
-            <select id="addCategory" required class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
-            </select>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="addCategory" class="field-label">Category *</label>
+            <select id="addCategory" required class="select"></select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Port (Optional)</label>
-            <input type="number" id="addPort" placeholder="e.g. 8080" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
+          <div class="field">
+            <label for="addPort" class="field-label">Port (Optional)</label>
+            <input type="number" id="addPort" placeholder="e.g. 8080" class="input input--mono">
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Start Command / Batch Path *</label>
-          <input type="text" id="addStartCmd" required placeholder="e.g. C:\Apps\myapp\start.bat" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="addStartCmd" class="field-label">Start Command / Batch Path *</label>
+          <input type="text" id="addStartCmd" required placeholder="e.g. C:\Apps\myapp\start.bat" class="input input--mono">
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Web URL (Optional)</label>
-          <input type="text" id="addUrl" placeholder="e.g. http://localhost:8080" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="addUrl" class="field-label">Web URL (Optional)</label>
+          <input type="text" id="addUrl" placeholder="e.g. http://localhost:8080" class="input input--mono">
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Working Directory (Optional)</label>
-          <input type="text" id="addCwd" placeholder="e.g. C:\Apps\myapp" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="addCwd" class="field-label">Working Directory (Optional)</label>
+          <input type="text" id="addCwd" placeholder="e.g. C:\Apps\myapp" class="input input--mono">
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Description</label>
-          <textarea id="addDescription" rows="2" placeholder="Brief summary of service capabilities..." class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand-500"></textarea>
+        <div class="field">
+          <label for="addDescription" class="field-label">Description</label>
+          <textarea id="addDescription" rows="2" placeholder="Brief summary of service capabilities…" class="textarea"></textarea>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Logo path (optional)</label>
-          <input type="text" id="addLogo" placeholder="e.g. /logos/myapp.svg" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="addLogo" class="field-label">Logo path (Optional)</label>
+          <input type="text" id="addLogo" placeholder="e.g. /logos/myapp.svg" class="input input--mono">
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Tags (comma separated)</label>
-          <input type="text" id="addTags" placeholder="AI, Port 8080, CUDA" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="addTags" class="field-label">Tags (comma separated)</label>
+          <input type="text" id="addTags" placeholder="AI, Port 8080, CUDA" class="input">
         </div>
 
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-700/80">
-          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-lg bg-surface-800 text-slate-300 hover:bg-surface-700">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-medium">Save Service</button>
+        <div class="modal-foot">
+          <button type="button" onclick="closeAddModal()" class="btn btn--quiet">Cancel</button>
+          <button type="submit" class="btn btn--primary">Save Service</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- EDIT SERVICE MODAL -->
-  <div id="editModal" onclick="if (event.target === this) closeEditModal()" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface-850 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3 flex-shrink-0">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-400">
-            <i data-lucide="sliders" class="w-4 h-4"></i>
-          </div>
+  <div id="editModal" onclick="if (event.target === this) closeEditModal()" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-panel ticks">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span data-lucide="sliders" class="icon-md" aria-hidden="true"></span>
           <div>
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <span>Edit Service / App</span>
-            </h3>
-            <p class="text-[11px] font-mono text-slate-400">ID: <span id="editServiceIdLabel" class="text-brand-300"></span></p>
+            <h2 id="editModalTitle" class="modal-title">Edit Service / App</h2>
+            <p class="modal-sub">ID: <span id="editServiceIdLabel" class="measure"></span></p>
           </div>
         </div>
-        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-surface-800 transition-colors">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" onclick="closeEditModal()" class="btn btn--icon-sm" aria-label="Close modal">
+          <span data-lucide="x" class="icon-md" aria-hidden="true"></span>
         </button>
       </div>
 
-      <form id="editServiceForm" onsubmit="handleEditService(event)" class="space-y-3.5 text-sm overflow-y-auto pr-1 flex-1">
+      <form id="editServiceForm" onsubmit="handleEditService(event)" class="modal-body-scroll">
         <input type="hidden" id="editServiceId">
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Service Name *</label>
-          <input type="text" id="editName" required placeholder="e.g. My Service Name" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="editName" class="field-label">Service Name *</label>
+          <input type="text" id="editName" required placeholder="e.g. My Service Name" class="input">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Category *</label>
-            <select id="editCategory" required class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
-            </select>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="editCategory" class="field-label">Category *</label>
+            <select id="editCategory" required class="select"></select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Port (Optional)</label>
-            <input type="number" id="editPort" placeholder="e.g. 8080" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-slate-300">Description</label>
-            <span class="text-[10px] text-slate-500">App overview, models or usage tips</span>
-          </div>
-          <textarea id="editDescription" rows="3" placeholder="Brief summary of service capabilities..." class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs leading-relaxed focus:outline-none focus:border-brand-500"></textarea>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Web UI URL (Optional)</label>
-            <input type="text" id="editUrl" placeholder="e.g. http://localhost:8080" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Project / Repo URL (Optional)</label>
-            <input type="text" id="editProjectUrl" placeholder="e.g. https://github.com/..." class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
+          <div class="field">
+            <label for="editPort" class="field-label">Port (Optional)</label>
+            <input type="number" id="editPort" placeholder="e.g. 8080" class="input input--mono">
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Start Command / Batch Path</label>
-          <input type="text" id="editStartCmd" placeholder="e.g. E:\Apps\myapp\start.bat" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <div class="field-row">
+            <label for="editDescription" class="field-label">Description</label>
+            <span class="field-hint">App overview, models or usage tips</span>
+          </div>
+          <textarea id="editDescription" rows="3" placeholder="Brief summary of service capabilities…" class="textarea"></textarea>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Working Directory (Optional)</label>
-            <input type="text" id="editCwd" placeholder="e.g. E:\Apps\myapp" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="editUrl" class="field-label">Web UI URL (Optional)</label>
+            <input type="text" id="editUrl" placeholder="e.g. http://localhost:8080" class="input input--mono">
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Secondary Port (Optional)</label>
-            <input type="number" id="editSecondaryPort" placeholder="e.g. 3008" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Stop Command (Optional)</label>
-          <input type="text" id="editStopCmd" placeholder="e.g. E:\Apps\myapp\stop.bat" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Logo Path (Optional)</label>
-            <input type="text" id="editLogo" placeholder="e.g. /logos/myapp.svg" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Icon Name (Optional)</label>
-            <input type="text" id="editIcon" placeholder="e.g. bot, cpu, zap, sparkles" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-brand-500">
+          <div class="field">
+            <label for="editProjectUrl" class="field-label">Project / Repo URL (Optional)</label>
+            <input type="text" id="editProjectUrl" placeholder="e.g. https://github.com/…" class="input input--mono">
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Tags (comma separated)</label>
-          <input type="text" id="editTags" placeholder="MoE, Port 1919, RTX 4070" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="editStartCmd" class="field-label">Start Command / Batch Path</label>
+          <input type="text" id="editStartCmd" placeholder="e.g. E:\Apps\myapp\start.bat" class="input input--mono">
         </div>
 
-        <!-- Options checkboxes -->
-        <div class="space-y-2 pt-2 border-t border-slate-800">
-          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 hover:text-white select-none">
-            <input type="checkbox" id="editHidden" class="w-4 h-4 rounded bg-surface-900 border-slate-700 text-brand-600 focus:ring-brand-500">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="editCwd" class="field-label">Working Directory (Optional)</label>
+            <input type="text" id="editCwd" placeholder="e.g. E:\Apps\myapp" class="input input--mono">
+          </div>
+          <div class="field">
+            <label for="editSecondaryPort" class="field-label">Secondary Port (Optional)</label>
+            <input type="number" id="editSecondaryPort" placeholder="e.g. 3008" class="input input--mono">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="editStopCmd" class="field-label">Stop Command (Optional)</label>
+          <input type="text" id="editStopCmd" placeholder="e.g. E:\Apps\myapp\stop.bat" class="input input--mono">
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="editLogo" class="field-label">Logo Path (Optional)</label>
+            <input type="text" id="editLogo" placeholder="e.g. /logos/myapp.svg" class="input input--mono">
+          </div>
+          <div class="field">
+            <label for="editIcon" class="field-label">Icon Name (Optional)</label>
+            <input type="text" id="editIcon" placeholder="e.g. bot, cpu, zap, sparkles" class="input input--mono">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="editTags" class="field-label">Tags (comma separated)</label>
+          <input type="text" id="editTags" placeholder="MoE, Port 1919, RTX 4070" class="input">
+        </div>
+
+        <div class="check-list">
+          <label class="check-row">
+            <input type="checkbox" id="editHidden">
             <span>Hidden console (Run in background, capture output in logs)</span>
           </label>
-          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 hover:text-white select-none">
-            <input type="checkbox" id="editAutoOpen" class="w-4 h-4 rounded bg-surface-900 border-slate-700 text-brand-600 focus:ring-brand-500">
+          <label class="check-row">
+            <input type="checkbox" id="editAutoOpen">
             <span>Auto-open Web UI in browser on launch</span>
           </label>
-          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 hover:text-white select-none">
-            <input type="checkbox" id="editExclusive" class="w-4 h-4 rounded bg-surface-900 border-slate-700 text-brand-600 focus:ring-brand-500">
+          <label class="check-row">
+            <input type="checkbox" id="editExclusive">
             <span>Exclusive mode (Stop rival inference engines to free VRAM)</span>
           </label>
-          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 hover:text-white select-none">
-            <input type="checkbox" id="editFavorite" class="w-4 h-4 rounded bg-surface-900 border-slate-700 text-amber-400 focus:ring-amber-400">
+          <label class="check-row">
+            <input type="checkbox" id="editFavorite">
             <span>Add to Favorites (shows in the Favorites tab)</span>
           </label>
         </div>
 
-        <div class="flex justify-end gap-2 pt-3 border-t border-slate-700/80 flex-shrink-0">
-          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg bg-surface-800 text-slate-300 hover:bg-surface-700 transition-colors">Cancel</button>
-          <button type="submit" class="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-medium shadow-lg shadow-brand-600/20 transition-all">
-            <i data-lucide="check" class="w-4 h-4"></i>
+        <div class="modal-foot">
+          <button type="button" onclick="closeEditModal()" class="btn btn--quiet">Cancel</button>
+          <button type="submit" class="btn btn--primary">
+            <span data-lucide="check" class="icon-sm" aria-hidden="true"></span>
             <span>Save Changes</span>
           </button>
         </div>
@@ -462,49 +403,47 @@
     </div>
   </div>
 
-  <!-- DELETE CONFIRMATION MODAL -->
-  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface-850 border border-rose-500/30 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
-      <div class="flex items-center gap-3 text-rose-400">
-        <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center flex-shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400"></i>
+  <!-- DELETE SERVICE MODAL -->
+  <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-panel modal-panel--sm modal-panel--danger ticks">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span data-lucide="alert-triangle" class="icon-md" aria-hidden="true"></span>
+          <div>
+            <h2 id="deleteModalTitle" class="modal-title">Delete Service</h2>
+            <p class="modal-sub">Action confirmation required</p>
+          </div>
         </div>
-        <div>
-          <h3 class="text-base font-bold text-white">Delete Service</h3>
-          <p class="text-xs text-slate-400">Warning: Action confirmation required</p>
-        </div>
-      </div>
-
-      <div class="space-y-2 text-xs text-slate-300 bg-surface-900/60 p-3.5 rounded-xl border border-slate-800">
-        <p>Are you sure you want to remove <strong id="deleteServiceName" class="text-white font-semibold"></strong> from your dashboard?</p>
-        <p class="text-slate-400">By default, this only removes its card from Nexus Launcher. <span class="text-slate-300 font-medium">Your containers and compose files are untouched unless you check an option below.</span></p>
-      </div>
-
-      <!-- Optional Docker Server Cleanup (shown only for Docker services) -->
-      <div id="deleteDockerOptions" class="hidden space-y-2.5 text-xs bg-rose-950/20 border border-rose-500/25 rounded-xl p-3.5">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-300">Server Cleanup (Optional)</div>
-        <label class="flex items-start gap-2.5 cursor-pointer select-none">
-          <input type="checkbox" id="deleteRemoveContainers" class="mt-0.5 rounded border-slate-600 bg-surface-900 text-rose-500 focus:ring-rose-500">
-          <span class="text-slate-300">
-            <span class="font-medium text-white">Stop &amp; remove Docker container(s)</span>
-            <span class="block text-[11px] text-slate-400">Stops running containers for this app/stack and removes them from Docker.</span>
-          </span>
-        </label>
-        <label class="flex items-start gap-2.5 cursor-pointer select-none">
-          <input type="checkbox" id="deleteComposeFolder" onchange="if (this.checked) document.getElementById('deleteRemoveContainers').checked = true;" class="mt-0.5 rounded border-slate-600 bg-surface-900 text-rose-500 focus:ring-rose-500">
-          <span class="text-slate-300">
-            <span class="font-medium text-rose-300">Also delete Compose folder (<code id="deleteComposeStackPath" class="font-mono text-rose-200"></code>)</span>
-            <span class="block text-[11px] text-rose-400/90">Permanently deletes the stack directory on the server. Cannot be undone.</span>
-          </span>
-        </label>
-      </div>
-
-      <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-700/80">
-        <button type="button" onclick="closeDeleteModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:bg-surface-700 transition-colors">
-          Cancel
+        <button type="button" onclick="closeDeleteModal()" class="btn btn--icon-sm" aria-label="Close modal">
+          <span data-lucide="x" class="icon-md" aria-hidden="true"></span>
         </button>
-        <button id="confirmDeleteBtn" type="button" onclick="executeDeleteService()" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 transition-all">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </div>
+
+      <div class="notice-box">
+        <p>Remove <strong id="deleteServiceName"></strong> from your dashboard?</p>
+        <p>By default, this only removes its entry from Nexus Launcher. Your containers and compose files are untouched unless you check an option below.</p>
+      </div>
+
+      <div id="deleteDockerOptions" class="notice-box notice-box--danger hidden">
+        <div class="notice-box-title">Server Cleanup (Optional)</div>
+        <label class="check-row">
+          <input type="checkbox" id="deleteRemoveContainers">
+          <span>
+            <strong>Stop &amp; remove Docker container(s)</strong>: stops running containers for this app/stack and removes them from Docker.
+          </span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="deleteComposeFolder" onchange="if (this.checked) document.getElementById('deleteRemoveContainers').checked = true;">
+          <span>
+            <strong>Also delete Compose folder (<code id="deleteComposeStackPath" class="measure"></code>)</strong>: permanently deletes the stack directory on the server. Cannot be undone.
+          </span>
+        </label>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" onclick="closeDeleteModal()" class="btn btn--quiet">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" onclick="executeDeleteService()" class="btn btn--danger-solid">
+          <span data-lucide="trash-2" class="icon-xs" aria-hidden="true"></span>
           <span>Delete Service</span>
         </button>
       </div>
@@ -512,52 +451,48 @@
   </div>
 
   <!-- CONSOLE MODAL -->
-  <div id="consoleModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface-850 border border-slate-700 rounded-2xl w-full max-w-3xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
-        <h3 class="text-base font-bold text-white flex items-center gap-2">
-          <i data-lucide="terminal" class="w-5 h-5 text-brand-400"></i>
-          <span id="consoleTitle">Console</span>
-        </h3>
-        <button onclick="closeConsole()" class="text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+  <div id="consoleModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="consoleTitle">
+    <div class="modal-panel modal-panel--lg ticks">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span data-lucide="terminal" class="icon-md" aria-hidden="true"></span>
+          <h2 id="consoleTitle" class="modal-title">Console</h2>
+        </div>
+        <button type="button" onclick="closeConsole()" class="btn btn--icon-sm" aria-label="Close console">
+          <span data-lucide="x" class="icon-md" aria-hidden="true"></span>
         </button>
       </div>
-      <pre id="consoleBody" class="bg-black/60 border border-slate-800 rounded-xl p-4 text-[11px] leading-relaxed font-mono text-slate-300 overflow-auto whitespace-pre-wrap break-words" style="max-height: 55vh; min-height: 200px;">Loading…</pre>
-      <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-700/80">
-        <button type="button" onclick="refreshConsoleLog()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:bg-surface-700 transition-colors">
-          Refresh now
-        </button>
-        <button type="button" onclick="closeConsole()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-500 text-white transition-colors">
-          Close
-        </button>
+      <pre id="consoleBody" class="console-pre">Loading…</pre>
+      <div class="modal-foot">
+        <button type="button" onclick="refreshConsoleLog()" class="btn btn--quiet">Refresh now</button>
+        <button type="button" onclick="closeConsole()" class="btn btn--primary">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- ADD CATEGORY MODAL -->
-  <div id="addCategoryModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface-850 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
-        <h3 id="categoryModalTitle" class="text-lg font-bold text-white flex items-center gap-2">
-          <i data-lucide="folder-plus" class="w-5 h-5 text-brand-400"></i>
-          Add New Category
-        </h3>
-        <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+  <!-- ADD / RENAME CATEGORY MODAL -->
+  <div id="addCategoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+    <div class="modal-panel modal-panel--sm ticks">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span data-lucide="folder-plus" class="icon-md" aria-hidden="true"></span>
+          <h2 id="categoryModalTitle" class="modal-title">Add New Category</h2>
+        </div>
+        <button type="button" onclick="closeCategoryModal()" class="btn btn--icon-sm" aria-label="Close modal">
+          <span data-lucide="x" class="icon-md" aria-hidden="true"></span>
         </button>
       </div>
 
-      <form onsubmit="handleAddCategory(event)" class="space-y-3.5 text-sm">
+      <form onsubmit="handleAddCategory(event)" class="modal-body-scroll">
         <input type="hidden" id="editCategoryId" value="">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Category Name *</label>
-          <input type="text" id="addCategoryName" required placeholder="e.g. My Tools" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="addCategoryName" class="field-label">Category Name *</label>
+          <input type="text" id="addCategoryName" required placeholder="e.g. My Tools" class="input">
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Icon</label>
-          <select id="addCategoryIcon" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500">
+        <div class="field">
+          <label for="addCategoryIcon" class="field-label">Icon</label>
+          <select id="addCategoryIcon" class="select">
             <option value="folder">Folder</option>
             <option value="cpu">CPU / Inference</option>
             <option value="bot">Bot / Agent</option>
@@ -570,48 +505,49 @@
           </select>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Description</label>
-          <textarea id="addCategoryDescription" rows="2" placeholder="Short category summary..." class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand-500"></textarea>
+        <div class="field">
+          <label for="addCategoryDescription" class="field-label">Description</label>
+          <textarea id="addCategoryDescription" rows="2" placeholder="Short category summary…" class="textarea"></textarea>
         </div>
 
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-700/80">
-          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2 rounded-lg bg-surface-800 text-slate-300 hover:bg-surface-700">Cancel</button>
-          <button type="submit" id="categoryModalSubmit" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-medium">Save Category</button>
+        <div class="modal-foot">
+          <button type="button" onclick="closeCategoryModal()" class="btn btn--quiet">Cancel</button>
+          <button type="submit" id="categoryModalSubmit" class="btn btn--primary">Save Category</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- DELETE CATEGORY MODAL -->
-  <div id="deleteCategoryModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface-850 border border-rose-500/30 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-      <div class="flex items-center gap-3 text-rose-400">
-        <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center flex-shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400"></i>
+  <div id="deleteCategoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteCategoryTitle">
+    <div class="modal-panel modal-panel--sm modal-panel--danger ticks">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span data-lucide="alert-triangle" class="icon-md" aria-hidden="true"></span>
+          <div>
+            <h2 id="deleteCategoryTitle" class="modal-title">Delete Category</h2>
+            <p class="modal-sub">Action confirmation required</p>
+          </div>
         </div>
-        <div>
-          <h3 class="text-base font-bold text-white">Delete Category</h3>
-          <p class="text-xs text-slate-400">Warning: Action confirmation required</p>
-        </div>
-      </div>
-
-      <div class="space-y-2 text-xs text-slate-300 bg-surface-900/60 p-3.5 rounded-xl border border-slate-800">
-        <p>Are you sure you want to remove <strong id="deleteCategoryName" class="text-white font-semibold"></strong> (<span id="deleteCategoryCount">0</span> services)?</p>
-        <p class="text-slate-400">The tab is removed from <code class="text-amber-300 font-mono">config.yaml</code>. <span class="text-slate-300 font-medium">Your files and services are NOT deleted.</span></p>
-      </div>
-
-      <div id="deleteCategoryMoveWrap" class="hidden space-y-1.5 text-sm">
-        <label class="block text-xs font-semibold text-slate-300">Move its services to:</label>
-        <select id="deleteCategoryMoveTo" class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-rose-500"></select>
-      </div>
-
-      <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-700/80">
-        <button type="button" onclick="closeDeleteCategoryModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:bg-surface-700 transition-colors">
-          Cancel
+        <button type="button" onclick="closeDeleteCategoryModal()" class="btn btn--icon-sm" aria-label="Close modal">
+          <span data-lucide="x" class="icon-md" aria-hidden="true"></span>
         </button>
-        <button type="button" onclick="executeDeleteCategory()" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 transition-all">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </div>
+
+      <div class="notice-box">
+        <p>Remove <strong id="deleteCategoryName"></strong> (<span id="deleteCategoryCount" class="measure">0</span> services)?</p>
+        <p>The tab is removed from <code class="measure">config.yaml</code>. Your files and services are not deleted.</p>
+      </div>
+
+      <div id="deleteCategoryMoveWrap" class="field hidden">
+        <label for="deleteCategoryMoveTo" class="field-label">Move its services to:</label>
+        <select id="deleteCategoryMoveTo" class="select"></select>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" onclick="closeDeleteCategoryModal()" class="btn btn--quiet">Cancel</button>
+        <button type="button" onclick="executeDeleteCategory()" class="btn btn--danger-solid">
+          <span data-lucide="trash-2" class="icon-xs" aria-hidden="true"></span>
           <span>Delete Category</span>
         </button>
       </div>
@@ -619,111 +555,84 @@
   </div>
 
   <!-- IN-BROWSER YAML EDITOR MODAL -->
-  <div id="yamlModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 transition-all">
-    <div id="yamlDialog" class="bg-surface-850 border border-slate-700/80 rounded-2xl w-[96vw] max-w-[1750px] h-[94vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 relative transition-all" style="resize: both; min-width: 480px; min-height: 350px; max-width: 99vw; max-height: 98vh;">
-      
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-700/80 bg-surface-900/80 flex-shrink-0 select-none">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-            <i data-lucide="file-code" class="w-4 h-4"></i>
-          </div>
+  <div id="yamlModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="yamlModalTitle">
+    <div id="yamlDialog" class="modal-panel modal-panel--yaml ticks">
+      <div class="modal-head modal-head--bar">
+        <div class="modal-title-wrap">
+          <span data-lucide="file-code" class="icon-md" aria-hidden="true"></span>
           <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-white">Configuration Editor</h3>
-              <span id="yamlModalFile" class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">config.omv.yaml</span>
-              <span id="yamlLineColBadge" class="hidden sm:inline-block font-mono text-[11px] text-slate-400 px-2 py-0.5 rounded bg-surface-800 border border-slate-700/60">Ln 1, Col 1</span>
+            <div class="brand-title-row">
+              <h2 id="yamlModalTitle" class="modal-title">Configuration Editor</h2>
+              <span id="yamlModalFile" class="node-chip measure">config.yaml</span>
+              <span id="yamlLineColBadge" class="node-chip measure btn-label-hide-sm">Ln 1, Col 1</span>
             </div>
-            <p class="text-[11px] text-slate-400 hidden sm:block">Edit services, categories, ports, and metadata directly in YAML</p>
+            <p class="modal-sub btn-label-hide-sm">Edit services, categories, ports, and metadata directly in YAML</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-slate-400 hidden md:inline font-mono mr-2 bg-surface-800 px-2 py-1 rounded border border-slate-700/60">Ctrl+S to save</span>
-
-          <!-- Fullscreen Toggle Button -->
-          <button 
+        <div class="header-controls">
+          <span class="field-hint btn-label-hide-sm"><kbd class="kbd">Ctrl+S</kbd> to save</span>
+          <button
             id="yamlFullscreenBtn"
             type="button"
-            onclick="toggleYamlFullscreen()" 
-            class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surface-800 transition-colors"
+            onclick="toggleYamlFullscreen()"
+            class="btn btn--icon-sm"
+            aria-label="Toggle fullscreen editor"
             title="Toggle Maximize / Fullscreen"
           >
-            <i id="yamlFullscreenIcon" data-lucide="maximize-2" class="w-4 h-4"></i>
+            <span id="yamlFullscreenIcon" data-lucide="maximize-2" class="icon-sm" aria-hidden="true"></span>
           </button>
-
-          <!-- Close Button -->
-          <button type="button" onclick="closeYamlModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surface-800 transition-colors" title="Close (Esc)">
-            <i data-lucide="x" class="w-5 h-5"></i>
+          <button type="button" onclick="closeYamlModal()" class="btn btn--icon-sm" aria-label="Close editor" title="Close (Esc)">
+            <span data-lucide="x" class="icon-md" aria-hidden="true"></span>
           </button>
         </div>
       </div>
 
-      <!-- Syntax Error Banner (Hidden by default) -->
-      <div id="yamlErrorBanner" class="hidden mx-4 mt-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5 flex-shrink-0">
-        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5"></i>
-        <div class="flex-1 font-mono break-all" id="yamlErrorMsg">Syntax Error</div>
+      <div id="yamlErrorBanner" class="notice-box notice-box--danger hidden" style="margin: var(--space-sm) var(--space-md) 0;">
+        <div class="measure" id="yamlErrorMsg">Syntax Error</div>
       </div>
 
-      <!-- Editor Area -->
-      <div class="p-3 sm:p-4 flex-1 flex flex-col min-h-0 overflow-hidden">
-        <div class="relative flex-1 rounded-xl border border-slate-700/80 bg-[#070b14] overflow-hidden flex flex-col shadow-inner">
-          <div class="flex items-center justify-between px-3.5 py-1.5 bg-surface-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400 flex-shrink-0 select-none">
-            <div class="flex items-center gap-3">
-              <span>YAML (Spaces: 2 · Tab indents)</span>
-              <span class="text-slate-600">|</span>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="adjustYamlFontSize(-1)" class="px-1.5 py-0.5 rounded bg-surface-800 hover:bg-surface-700 text-slate-300 transition-colors" title="Decrease font size">A-</button>
-                <button type="button" onclick="adjustYamlFontSize(1)" class="px-1.5 py-0.5 rounded bg-surface-800 hover:bg-surface-700 text-slate-300 transition-colors" title="Increase font size">A+</button>
+      <div class="yaml-body">
+        <div class="yaml-shell">
+          <div class="yaml-toolbar">
+            <div class="header-controls">
+              <span>YAML (2 spaces, Tab indents)</span>
+              <div class="btn-group">
+                <button type="button" onclick="adjustYamlFontSize(-1)" class="btn btn--sm btn--quiet" title="Decrease font size">A-</button>
+                <button type="button" onclick="adjustYamlFontSize(1)" class="btn btn--sm btn--quiet" title="Increase font size">A+</button>
               </div>
             </div>
-            <div class="flex items-center gap-3">
-              <span id="yamlStats" class="text-slate-500 hidden sm:inline">0 lines</span>
-              <button type="button" onclick="openConfigYaml()" class="text-slate-400 hover:text-brand-300 flex items-center gap-1 transition-colors">
-                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+            <div class="header-controls">
+              <span id="yamlStats" class="measure btn-label-hide-sm">0 lines</span>
+              <button type="button" onclick="openConfigYaml()" class="btn btn--sm btn--quiet">
+                <span data-lucide="rotate-ccw" class="icon-xs" aria-hidden="true"></span>
                 <span>Reload</span>
               </button>
             </div>
           </div>
-          <textarea 
-            id="yamlEditorText" 
+          <textarea
+            id="yamlEditorText"
+            aria-label="YAML configuration source"
             spellcheck="false"
             autocomplete="off"
             autocorrect="off"
             autocapitalize="off"
-            class="flex-1 w-full bg-transparent p-4 text-xs sm:text-sm font-mono text-slate-200 resize-none focus:outline-none leading-relaxed selection:bg-brand-600 selection:text-white"
-            placeholder="Loading configuration..."
+            class="yaml-textarea"
+            placeholder="Loading configuration…"
           ></textarea>
         </div>
       </div>
 
-      <!-- Modal Footer -->
-      <div class="flex items-center justify-between px-5 py-3 border-t border-slate-700/80 bg-surface-900/80 flex-shrink-0">
-        <div class="text-xs text-slate-400 flex items-center gap-1.5">
-          <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span class="hidden sm:inline">Validated by server YAML parser before applying</span>
-          <span class="sm:hidden">Server validated</span>
-        </div>
-        <div class="flex items-center gap-2.5">
-          <button 
-            type="button" 
-            onclick="closeYamlModal()" 
-            class="px-4 py-2 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white transition-colors"
-          >
-            Cancel
-          </button>
-          <button 
-            id="saveYamlBtn" 
-            type="button" 
-            onclick="saveYamlConfig()" 
-            class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/20 transition-all disabled:opacity-50"
-          >
-            <i data-lucide="save" class="w-3.5 h-3.5"></i>
-            <span>Save & Apply</span>
+      <div class="modal-foot modal-foot--between">
+        <div class="modal-sub">Validated by server YAML parser before applying</div>
+        <div class="header-controls">
+          <button type="button" onclick="closeYamlModal()" class="btn btn--quiet">Cancel</button>
+          <button id="saveYamlBtn" type="button" onclick="saveYamlConfig()" class="btn btn--primary">
+            <span data-lucide="save" class="icon-xs" aria-hidden="true"></span>
+            <span>Save &amp; Apply</span>
           </button>
         </div>
       </div>
-
     </div>
   </div>
 
@@ -736,6 +645,7 @@
     let searchQuery = '';
     let pollingTimer = null;
     let sessionStarted = {};
+    let viewMode = localStorage.getItem('nexus-view-mode') === 'table' ? 'table' : 'grid';
 
     // Map icon names to Lucide icons
     const iconMap = {
@@ -776,10 +686,53 @@
       'star': 'star'
     };
 
+    // --- Theme Mode (Light / Dark) ---
+    function effectiveColorMode() {
+      const explicit = document.documentElement.dataset.mode;
+      if (explicit === 'dark' || explicit === 'light') return explicit;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function syncModeButton() {
+      const mode = effectiveColorMode();
+      const btn = document.getElementById('modeToggleBtn');
+      const icon = document.getElementById('modeToggleIcon');
+      if (btn) {
+        btn.title = mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+        btn.setAttribute('aria-label', btn.title);
+      }
+      if (icon) {
+        icon.setAttribute('data-lucide', mode === 'dark' ? 'sun' : 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleColorMode() {
+      const next = effectiveColorMode() === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.mode = next;
+      localStorage.setItem('nexus-theme-mode', next);
+      syncModeButton();
+    }
+
+    // --- Layout View Mode (Grid / Table) ---
+    function syncViewButtons() {
+      const g = document.getElementById('viewGridBtn');
+      const t = document.getElementById('viewTableBtn');
+      if (g) g.setAttribute('aria-pressed', String(viewMode === 'grid'));
+      if (t) t.setAttribute('aria-pressed', String(viewMode === 'table'));
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode === 'table' ? 'table' : 'grid';
+      localStorage.setItem('nexus-view-mode', viewMode);
+      syncViewButtons();
+      renderServices();
+    }
+
     function updateHeaderInfo() {
       if (appConfig.title) {
         const t = document.getElementById('headerTitle');
-        if (t && t.firstChild) t.firstChild.textContent = appConfig.title + ' ';
+        if (t) t.textContent = appConfig.title;
       }
       if (appConfig.subtitle) {
         const s = document.getElementById('headerSubtitle');
@@ -788,12 +741,12 @@
       const n = document.getElementById('headerNode');
       if (n) {
         const nodeText = appConfig.node || (appConfig.provider === 'docker' ? 'Server (Docker Host)' : 'Workstation (Local Host)');
-        n.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span> <span>${nodeText}</span>`;
-        n.title = appConfig.nodeDetails || "Active Host Telemetry";
+        n.innerHTML = `<span class="status-sq status-sq--online" aria-hidden="true"></span><span>${escapeHtml(nodeText)}</span>`;
+        n.title = appConfig.nodeDetails || 'Active Host Telemetry';
       }
     }
 
-    // Open URL in system default browser (bypasses desktop app-mode container isolation)
+    // Open URL in system default browser
     async function openExternalLink(event, url) {
       if (event) {
         event.preventDefault();
@@ -861,12 +814,13 @@
 
     // Initialize Dashboard
     async function init() {
+      syncModeButton();
+      syncViewButtons();
       try {
         const res = await fetch('/api/config');
         appConfig = await res.json();
         updateHeaderInfo();
         activeTag = parseTagFromHash();
-        // Fetch live telemetry before rendering tabs so active count is accurate on initial load
         await refreshStatus(false);
         renderCategoryTabs();
         renderServices();
@@ -876,7 +830,7 @@
       }
     }
 
-    // Polling for live port telemetry (skips when tab hidden or request in flight)
+    // Polling for live port telemetry
     let statusInFlight = false;
     function startPolling() {
       if (pollingTimer) clearInterval(pollingTimer);
@@ -887,7 +841,6 @@
       }, interval);
     }
 
-    // Refresh Status from backend
     async function refreshStatus(triggerRender = true) {
       if (statusInFlight && !triggerRender) return;
       statusInFlight = true;
@@ -907,26 +860,22 @@
       }
     }
 
-    // Manual refresh with visual feedback
     async function manualRefresh() {
       const btn = document.getElementById('refreshBtn');
-      btn.classList.add('animate-spin');
+      const icon = btn ? btn.querySelector('svg, [data-lucide]') : null;
+      if (icon) icon.classList.add('is-spinning');
       await refreshStatus(true);
-      setTimeout(() => btn.classList.remove('animate-spin'), 600);
+      setTimeout(() => { if (icon) icon.classList.remove('is-spinning'); }, 600);
       showToast('Port telemetry updated', 'info');
     }
 
-    // Update live counts in header and tab bar
     function updateHeaderCounts() {
       let active = 0;
       let offline = 0;
 
       appConfig.services.forEach(s => {
-        if (isRunning(s)) {
-          active++;
-        } else {
-          offline++;
-        }
+        if (isRunning(s)) active++;
+        else offline++;
       });
 
       const ac = document.getElementById('activeCount');
@@ -937,9 +886,9 @@
       if (tc) tc.innerText = appConfig.services.length;
 
       const atc = document.getElementById('activeTabCount');
-      if (atc) atc.innerText = `${active} running`;
+      if (atc) atc.innerText = String(active);
       const stc = document.getElementById('stoppedTabCount');
-      if (stc) stc.innerText = `${offline} stopped`;
+      if (stc) stc.innerText = String(offline);
     }
 
     function badgeMeta(s) {
@@ -947,34 +896,33 @@
       const latency = s.port && liveStatus[s.id]?.latency;
       if (s.port) {
         if (isOnline) {
-          const lat = latency ? ` · ${latency}ms` : '';
+          const lat = latency ? ` <span class="measure">${latency}ms</span>` : '';
           return {
             key: `p1:${latency || ''}`,
-            cls: "flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-            html: `<span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span> Online${lat}`
+            cls: 'status-badge status-badge--online',
+            html: `<span class="status-sq status-sq--online" aria-hidden="true"></span><span>Online</span>${lat}`
           };
         }
         return {
           key: 'p0',
-          cls: "flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700",
-          html: `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Stopped`
+          cls: 'status-badge status-badge--stopped',
+          html: `<span class="status-sq status-sq--stopped" aria-hidden="true"></span><span>Stopped</span>`
         };
       }
       if (isOnline) {
         return {
           key: 'n1',
-          cls: "flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-          html: `<span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span> Online`
+          cls: 'status-badge status-badge--online',
+          html: `<span class="status-sq status-sq--online" aria-hidden="true"></span><span>Online</span>`
         };
       }
       return {
         key: 'n0',
-        cls: "flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-800 text-slate-400 border border-slate-700/60",
-        html: `On-Demand`
+        cls: 'status-badge',
+        html: `<span>On-Demand</span>`
       };
     }
 
-    // Fast diffed update of badges + toggle buttons without destroying cards or rescanning Lucide icons
     const prevRunningMap = Object.create(null);
     function updateLiveBadgesOnly() {
       let anyRunningChanged = false;
@@ -997,7 +945,6 @@
 
         paintToggle(s.id, s);
       });
-      // Keep Active & Stopped tabs live only when a service actually changed running state
       const typing = (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) || !!activeQuickEditDescId;
       if (anyRunningChanged && (currentFilter === 'active' || currentFilter === 'stopped') && !typing) renderServices();
     }
@@ -1014,9 +961,8 @@
         .replace(/'/g, '&#039;');
     }
 
-    // Single Start/Stop toggle button per card (inline SVG avoids full-DOM lucide.createIcons() scans during polling)
-    const SVG_SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>';
-    const SVG_PLAY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+    const SVG_SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="icon-xs" aria-hidden="true"><rect width="16" height="16" x="4" y="4"/></svg>';
+    const SVG_PLAY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="icon-xs" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
 
     function toggleBtnHtml(s, running) {
       const canToggle = s.startCmd || s.container || s.provider === 'docker' || (appConfig && appConfig.provider === 'docker');
@@ -1024,17 +970,17 @@
       const base = `toggle-btn-${s.id}`;
       if (running) {
         return `
-          <button id="${base}" onclick="toggleService('${s.id}')"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-colors"
-            title="Stop ${s.name}">
+          <button type="button" id="${base}" onclick="toggleService('${s.id}')"
+            class="btn btn--stop"
+            title="Stop ${escapeHtml(s.name)}">
             ${SVG_SQUARE}
             <span>Stop</span>
           </button>`;
       }
       return `
-        <button id="${base}" onclick="toggleService('${s.id}')"
-          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-500 text-white shadow-sm hover:shadow-brand-500/25 transition-colors"
-          title="Launch ${s.name}">
+        <button type="button" id="${base}" onclick="toggleService('${s.id}')"
+          class="btn btn--start"
+          title="Launch ${escapeHtml(s.name)}">
           ${SVG_PLAY}
           <span>Start</span>
         </button>`;
@@ -1042,8 +988,6 @@
 
     function isRunning(s) {
       if (!s) return false;
-      // Live port telemetry wins; otherwise trust this session's Start
-      // (covers slow booters and desktop apps with no port).
       if (liveStatus[s.id]?.online) return true;
       return !!sessionStarted[s.id];
     }
@@ -1060,7 +1004,6 @@
       return true;
     }
 
-    // Toggle per-service favorite: persisted to config, surfaces the service in the Favorites tab
     async function toggleFavorite(id) {
       const svc = appConfig.services.find(s => s.id === id);
       if (!svc) return;
@@ -1074,14 +1017,14 @@
         const data = await res.json();
         if (data.success) {
           svc.favorite = data.favorite;
-          showToast(data.favorite ? '⭐ Adăugat în Favoriete' : 'Îndepărtat din Favoriete', 'info');
+          showToast(data.favorite ? 'Added to Favorites' : 'Removed from Favorites', 'info');
           renderCategoryTabs();
           renderServices();
         } else {
-          showToast(`Eroare: ${data.message}`, 'error');
+          showToast(`Error: ${data.message}`, 'error');
         }
       } catch (err) {
-        showToast(`Eroare: ${err.message}`, 'error');
+        showToast(`Error: ${err.message}`, 'error');
       }
     }
 
@@ -1095,56 +1038,55 @@
       }
     }
 
-    // Render Category tabs
+    // Render Category Tabs
     function renderCategoryTabs() {
       const container = document.getElementById('categoryTabs');
       const favCount = appConfig.services.filter(s => s.favorite).length;
+      const activeCount = appConfig.services.filter(s => isRunning(s)).length;
+      const stoppedCount = appConfig.services.length - activeCount;
+
       let html = `
-        <button 
-          onclick="filterCategory('all')" 
-          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'all' ? 'bg-brand-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+        <button
+          type="button"
+          onclick="filterCategory('all')"
+          class="cat-tab ${!activeTag && currentFilter === 'all' ? 'is-active' : ''}"
           data-category="all"
         >
-          <i data-lucide="layout-grid" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
-          <span class="flex flex-col leading-tight">
-            <span class="font-medium">All Services</span>
-            <span class="text-[11px] opacity-70 font-mono">${appConfig.services.length} services</span>
-          </span>
+          <span data-lucide="layout-grid" class="icon-xs" aria-hidden="true"></span>
+          <span>All Services</span>
+          <span class="cat-count">${appConfig.services.length}</span>
         </button>
-        <button 
-          onclick="filterCategory('favorites')" 
-          class="tab-drop-target cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'favorites' ? 'bg-amber-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+        <button
+          type="button"
+          onclick="filterCategory('favorites')"
+          class="tab-drop-target cat-tab ${!activeTag && currentFilter === 'favorites' ? 'is-active' : ''}"
           data-category="favorites"
           ondragover="tabDragOver(event)" ondragleave="tabDragLeave(event)" ondrop="tabDrop(event, 'favorites')"
           title="Drop a service card here to add it to Favorites"
         >
-          <i data-lucide="star" class="w-4 h-4 ${!activeTag && currentFilter === 'favorites' ? 'text-white' : 'text-amber-400'} opacity-85 pointer-events-none flex-shrink-0"></i>
-          <span class="flex flex-col leading-tight">
-            <span class="font-medium">Favorites</span>
-            <span class="text-[11px] opacity-70 font-mono">${favCount} services</span>
-          </span>
+          <span data-lucide="star" class="icon-xs" aria-hidden="true"></span>
+          <span>Favorites</span>
+          <span class="cat-count">${favCount}</span>
         </button>
-        <button 
-          onclick="filterCategory('active')" 
-          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'active' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+        <button
+          type="button"
+          onclick="filterCategory('active')"
+          class="cat-tab ${!activeTag && currentFilter === 'active' ? 'is-active' : ''}"
           data-category="active"
         >
-          <i data-lucide="activity" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
-          <span class="flex flex-col leading-tight">
-            <span class="font-medium">Active (Running)</span>
-            <span id="activeTabCount" class="text-[11px] opacity-70 font-mono">${appConfig.services.filter(s => isRunning(s)).length} running</span>
-          </span>
+          <span class="status-sq status-sq--online" aria-hidden="true"></span>
+          <span>Active</span>
+          <span id="activeTabCount" class="cat-count">${activeCount}</span>
         </button>
-        <button 
-          onclick="filterCategory('stopped')" 
-          class="cat-tab flex items-center gap-2 text-left px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${!activeTag && currentFilter === 'stopped' ? 'bg-rose-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+        <button
+          type="button"
+          onclick="filterCategory('stopped')"
+          class="cat-tab ${!activeTag && currentFilter === 'stopped' ? 'is-active' : ''}"
           data-category="stopped"
         >
-          <i data-lucide="square" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
-          <span class="flex flex-col leading-tight">
-            <span class="font-medium">Stopped (Offline)</span>
-            <span id="stoppedTabCount" class="text-[11px] opacity-70 font-mono">${appConfig.services.filter(s => !isRunning(s)).length} stopped</span>
-          </span>
+          <span class="status-sq status-sq--stopped" aria-hidden="true"></span>
+          <span>Stopped</span>
+          <span id="stoppedTabCount" class="cat-count">${stoppedCount}</span>
         </button>
       `;
 
@@ -1152,25 +1094,23 @@
         const count = appConfig.services.filter(s => s.category === cat.id).length;
         const isActive = !activeTag && currentFilter === cat.id;
         html += `
-          <span class="tab-drop-target inline-flex items-center gap-1 pl-2 pr-1 py-1.5 rounded-lg transition-all whitespace-nowrap cursor-grab active:cursor-grabbing ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white'}"
+          <span class="tab-drop-target cat-tab-wrap ${isActive ? 'is-active' : ''}"
             data-category="${cat.id}"
             draggable="true" ondragstart="tabDragStart(event, '${cat.id}')" ondragend="dragEnd(event)"
             ondragover="tabDragOver(event)" ondragleave="tabDragLeave(event)" ondrop="tabDrop(event, '${cat.id}')"
             title="Drag to reorder categories, or drop a service card here to move it"
           >
-            <i data-lucide="grip-vertical" class="w-3.5 h-3.5 opacity-40 hover:opacity-80 pointer-events-none flex-shrink-0"></i>
-            <button onclick="filterCategory('${cat.id}')" class="cat-tab flex items-center gap-2 text-left" data-category="${cat.id}">
-              <i data-lucide="${iconMap[cat.icon] || 'folder'}" class="w-4 h-4 opacity-70 pointer-events-none flex-shrink-0"></i>
-              <span class="flex flex-col leading-tight">
-                <span class="font-medium">${cat.name}</span>
-                <span class="text-[11px] opacity-70 font-mono">${count} services</span>
-              </span>
+            <span data-lucide="grip-vertical" class="icon-xs" aria-hidden="true"></span>
+            <button type="button" onclick="filterCategory('${cat.id}')" class="cat-tab" data-category="${cat.id}">
+              <span data-lucide="${iconMap[cat.icon] || 'folder'}" class="icon-xs" aria-hidden="true"></span>
+              <span>${escapeHtml(cat.name)}</span>
+              <span class="cat-count">${count}</span>
             </button>
-            <button onclick="openCategoryModal('${cat.id}')" title="Rename category" class="ml-0.5 p-0.5 rounded text-slate-400 hover:text-brand-300 hover:bg-brand-500/15 transition-colors">
-              <i data-lucide="pencil" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <button type="button" onclick="openCategoryModal('${cat.id}')" title="Rename category" aria-label="Rename ${escapeHtml(cat.name)}" class="btn btn--icon-sm">
+              <span data-lucide="pencil" class="icon-xs" aria-hidden="true"></span>
             </button>
-            <button onclick="confirmDeleteCategory('${cat.id}')" title="Delete category" class="p-0.5 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition-colors">
-              <i data-lucide="x" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <button type="button" onclick="confirmDeleteCategory('${cat.id}')" title="Delete category" aria-label="Delete ${escapeHtml(cat.name)}" class="btn btn--icon-sm">
+              <span data-lucide="x" class="icon-xs" aria-hidden="true"></span>
             </button>
           </span>
         `;
@@ -1178,12 +1118,12 @@
 
       html += `
         <button
+          type="button"
           onclick="openCategoryModal()"
-          class="px-3 py-1.5 rounded-lg font-medium transition-all whitespace-nowrap border border-dashed border-slate-600 text-slate-300 hover:border-brand-500 hover:text-white"
+          class="cat-add-btn"
+          aria-label="Add new category"
           title="Add new category"
-        >
-          +
-        </button>
+        >+</button>
       `;
 
       container.innerHTML = html;
@@ -1200,7 +1140,36 @@
       renderServices();
     }
 
-    // Render Cards Grouped by Categories (or Tag Page when activeTag is set)
+    function renderServicesList(catId, services) {
+      if (viewMode === 'table') {
+        return `
+          <div class="ledger-wrap category-grid" data-category="${catId}"
+            ondragover="gridDragOver(event)" ondragleave="gridDragLeave(event)" ondrop="dropOnCategory(event, '${catId}')">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Endpoint</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${services.map(s => renderServiceRow(s)).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      return `
+        <div class="category-grid" data-category="${catId}"
+          ondragover="gridDragOver(event)" ondragleave="gridDragLeave(event)" ondrop="dropOnCategory(event, '${catId}')">
+          ${services.map(s => renderServiceCard(s)).join('')}
+        </div>
+      `;
+    }
+
     function renderServices() {
       const container = document.getElementById('servicesContainer');
       const query = searchQuery.toLowerCase().trim();
@@ -1223,49 +1192,27 @@
         const tagOnlineCount = tagServices.filter(s => isRunning(s)).length;
 
         let html = `
-          <section class="space-y-5">
-            <!-- Tag Page Header -->
-            <div class="flex flex-wrap items-center justify-between gap-3 bg-surface-850/70 border border-slate-800 rounded-xl px-4 py-3.5">
-              <div class="flex items-center gap-3">
-                <button
-                  type="button"
-                  onclick="clearTagView()"
-                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-800 hover:bg-surface-700 text-slate-200 hover:text-white border border-slate-700 transition-colors"
-                  title="Return to dashboard"
-                >
-                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <section class="category-section">
+            <div class="tag-banner">
+              <div class="tag-banner-left">
+                <button type="button" onclick="clearTagView()" class="btn btn--sm btn--quiet" title="Return to dashboard">
+                  <span data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></span>
                   <span>Back</span>
                 </button>
-                <div class="w-8 h-8 rounded-lg bg-brand-500/15 border border-brand-500/30 flex items-center justify-center text-brand-400">
-                  <i data-lucide="tag" class="w-4 h-4"></i>
-                </div>
                 <div>
-                  <h2 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
-                    <span>${escapeHtml(activeTag)}</span>
-                    <span class="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30">
-                      ${tagServices.length} ${tagServices.length === 1 ? 'item' : 'items'}
-                    </span>
-                  </h2>
-                  <p class="text-xs text-slate-400">All services tagged with "${escapeHtml(activeTag)}"</p>
+                  <h2 class="category-title">${escapeHtml(activeTag)}</h2>
+                  <p class="category-desc">Services tagged "${escapeHtml(activeTag)}" (${tagServices.length} ${tagServices.length === 1 ? 'item' : 'items'})</p>
                 </div>
               </div>
-              <span class="text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-surface-800 border border-slate-700/80 text-slate-400">
-                ${tagOnlineCount} / ${tagServices.length} Active
-              </span>
+              <span class="category-tally">${tagOnlineCount} / ${tagServices.length} Active</span>
             </div>
 
-            ${tagServices.length > 0 ? `
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                ${tagServices.map(s => renderServiceCard(s)).join('')}
-              </div>
-            ` : `
-              <div class="text-center py-20 bg-surface-850/50 rounded-2xl border border-slate-800">
-                <i data-lucide="tag" class="w-12 h-12 text-slate-500 mx-auto mb-3"></i>
-                <h3 class="text-base font-bold text-white mb-1">No items found for tag "${escapeHtml(activeTag)}"</h3>
-                <p class="text-sm text-slate-400 mb-4">${query ? 'Try clearing your search filter.' : 'No services currently have this tag.'}</p>
-                <button type="button" onclick="clearTagView()" class="px-4 py-2 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-500 text-white transition-colors">
-                  Back to Dashboard
-                </button>
+            ${tagServices.length > 0 ? renderServicesList('__tag', tagServices) : `
+              <div class="state-panel">
+                <span data-lucide="tag" class="icon-md" aria-hidden="true"></span>
+                <h2>No items found for tag "${escapeHtml(activeTag)}"</h2>
+                <p>${query ? 'Try clearing your search filter.' : 'No services currently have this tag.'}</p>
+                <button type="button" onclick="clearTagView()" class="btn btn--primary">Back to Dashboard</button>
               </div>
             `}
           </section>
@@ -1276,22 +1223,20 @@
         return;
       }
 
-      // Filter categories to show
-      const categoriesToShow = currentFilter === 'all' 
+      const categoriesToShow = currentFilter === 'all'
         ? appConfig.categories.filter(c => c.id !== 'favorites')
         : currentFilter === 'active'
-          ? [{ id: '__active', name: 'Active Now', icon: 'activity', description: 'Everything currently running & online across all categories' }]
+          ? [{ id: '__active', name: 'Active Now', icon: 'activity', description: 'Running services across all categories' }]
           : currentFilter === 'stopped'
-            ? [{ id: '__stopped', name: 'Stopped Services', icon: 'square', description: 'Services & containers currently stopped or offline' }]
+            ? [{ id: '__stopped', name: 'Stopped Services', icon: 'square', description: 'Services and containers currently offline' }]
             : currentFilter === 'favorites'
-              ? [{ id: '__favorites', name: 'Favorites', icon: 'star', description: 'Serviciile marcate cu steaua — apar aici indiferent de categoria lor' }]
+              ? [{ id: '__favorites', name: 'Favorites', icon: 'star', description: 'Starred services pinned across all categories' }]
               : appConfig.categories.filter(c => c.id === currentFilter);
 
       let html = '';
       let totalVisible = 0;
 
       categoriesToShow.forEach(cat => {
-        // Filter services in this category (or all running, for the Active tab)
         const catServices = appConfig.services.filter(s => {
           if (cat.id === '__active') return isRunning(s) && matchesQuery(s);
           if (cat.id === '__stopped') return !isRunning(s) && matchesQuery(s);
@@ -1303,45 +1248,32 @@
         if (catServices.length === 0) return;
         totalVisible += catServices.length;
 
-        // Calculate online count in category
         const catOnlineCount = catServices.filter(s => s.port && liveStatus[s.id]?.online).length;
-
         const isVirtualCat = cat.id.startsWith('__');
+
         html += `
-          <section class="space-y-4">
-            <!-- Category Header -->
-            <div class="tab-drop-target flex items-center justify-between border-b border-slate-800/80 pb-2.5 ${!isVirtualCat ? 'cursor-grab active:cursor-grabbing rounded-lg px-1 -mx-1' : ''}"
+          <section class="category-section">
+            <div class="tab-drop-target category-head ${!isVirtualCat ? 'category-head--draggable' : ''}"
               ${!isVirtualCat ? `draggable="true" ondragstart="tabDragStart(event, '${cat.id}')" ondragend="dragEnd(event)" ondragover="tabDragOver(event)" ondragleave="tabDragLeave(event)" ondrop="tabDrop(event, '${cat.id}')" title="Drag to reorder categories"` : ''}>
-              <div class="flex items-center gap-2.5">
-                ${!isVirtualCat ? `<i data-lucide="grip-vertical" class="w-4 h-4 text-slate-600 hover:text-slate-400 pointer-events-none flex-shrink-0"></i>` : ''}
-                <div class="w-7 h-7 rounded-lg bg-surface-800 border border-slate-700 flex items-center justify-center text-brand-400">
-                  <i data-lucide="${iconMap[cat.icon] || 'folder'}" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <h2 class="text-base font-bold text-white tracking-tight">${cat.name}</h2>
-                  <p class="text-xs text-slate-400">${cat.description}</p>
-                </div>
+              <div class="category-head-left">
+                ${!isVirtualCat ? `<span data-lucide="grip-vertical" class="icon-xs" aria-hidden="true"></span>` : ''}
+                <h2 class="category-title">${escapeHtml(cat.name)}</h2>
+                ${cat.description ? `<p class="category-desc">${escapeHtml(cat.description)}</p>` : ''}
               </div>
-              <span class="text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-surface-800 border border-slate-700/80 text-slate-400">
-                ${catOnlineCount} / ${catServices.length} Active
-              </span>
+              <span class="category-tally">${catOnlineCount} / ${catServices.length} Active</span>
             </div>
 
-            <!-- Category Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 category-grid" data-category="${cat.id}"
-              ondragover="gridDragOver(event)" ondragleave="gridDragLeave(event)" ondrop="dropOnCategory(event, '${cat.id}')">
-              ${catServices.map(s => renderServiceCard(s)).join('')}
-            </div>
+            ${renderServicesList(cat.id, catServices)}
           </section>
         `;
       });
 
       if (totalVisible === 0) {
         html = `
-          <div class="text-center py-20 bg-surface-850/50 rounded-2xl border border-slate-800">
-            <i data-lucide="search-x" class="w-12 h-12 text-slate-500 mx-auto mb-3"></i>
-            <h3 class="text-base font-bold text-white mb-1">No services match your search</h3>
-            <p class="text-sm text-slate-400">Try searching for a different service name, port, or tag.</p>
+          <div class="state-panel">
+            <span data-lucide="search-x" class="icon-md" aria-hidden="true"></span>
+            <h2>No services match your filter</h2>
+            <p>Try a different service name, port number, or tag.</p>
           </div>
         `;
       }
@@ -1350,209 +1282,205 @@
       lucide.createIcons();
     }
 
-    // Render individual Service Card - logo-only mode (s.logo = /logos/<id>.png)
-    function renderServiceCard(s) {
-      const running = isRunning(s);
-      const meta = badgeMeta(s);
+    function buildLogoHtml(s) {
       const initial = (s.name || '?').trim().charAt(0).toUpperCase();
       let logoHtml;
       if (s.logo) {
-        logoHtml = `<img src="${s.logo}" alt="${s.name}" draggable="false" class="w-10 h-10 rounded-xl object-contain bg-surface-800 border border-slate-700/80 p-1 flex-shrink-0 select-none" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=\\'w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-emerald-500 flex items-center justify-center text-white font-black text-lg flex-shrink-0 select-none\\'>${initial}</div>'">`;
-      } else if (s.icon && (s.icon.startsWith('fa') || s.icon.includes('fa-'))) {
-        logoHtml = `<div class="w-10 h-10 rounded-xl bg-surface-800 border border-slate-700/80 flex items-center justify-center text-brand-400 text-lg flex-shrink-0 select-none"><i class="${s.icon}"></i></div>`;
+        logoHtml = `<img src="${s.logo}" alt="" width="36" height="36" draggable="false" class="svc-logo" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=\\'svc-logo-fallback\\'>${initial}</div>'">`;
       } else if (s.icon) {
-        logoHtml = `<div class="w-10 h-10 rounded-xl bg-surface-800 border border-slate-700/80 flex items-center justify-center text-brand-400 flex-shrink-0 select-none"><i data-lucide="${iconMap[s.icon] || s.icon || 'box'}" class="w-5 h-5"></i></div>`;
+        logoHtml = `<div class="svc-logo-fallback"><span data-lucide="${iconMap[s.icon] || s.icon || 'box'}" class="icon-sm" aria-hidden="true"></span></div>`;
       } else {
-        logoHtml = `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-emerald-500 flex items-center justify-center text-white font-black text-lg flex-shrink-0 select-none">${initial}</div>`;
+        logoHtml = `<div class="svc-logo-fallback">${initial}</div>`;
       }
-
       if (s.url) {
-        logoHtml = `<a href="${s.url}" target="_blank" rel="noopener" onclick="openExternalLink(event, '${s.url}')" class="block hover:scale-105 hover:opacity-90 transition-transform cursor-pointer flex-shrink-0" title="Open ${s.name} in browser">${logoHtml}</a>`;
+        logoHtml = `<a href="${s.url}" target="_blank" rel="noopener" onclick="openExternalLink(event, '${s.url}')" title="Open ${escapeHtml(s.name)} in browser">${logoHtml}</a>`;
       }
+      return logoHtml;
+    }
+
+    function buildSecondaryActions(s) {
+      return `
+        ${s.hidden ? `
+          <button type="button" onclick="openConsole('${s.id}')" class="btn btn--icon-sm" aria-label="View console for ${escapeHtml(s.name)}" title="View captured console output">
+            <span data-lucide="terminal" class="icon-xs" aria-hidden="true"></span>
+          </button>
+        ` : ''}
+        <span draggable="true" ondragstart="handleDragStart(event, '${s.id}')" ondragend="dragEnd(event)"
+          title="Drag to reorder or move category" class="drag-handle">
+          <span data-lucide="grip-vertical" class="icon-xs" aria-hidden="true"></span>
+        </span>
+        ${(s.projectUrl || s.project || s.site) ? `
+          <a href="${s.projectUrl || s.project || s.site}" target="_blank" rel="noopener"
+            onclick="openExternalLink(event, '${s.projectUrl || s.project || s.site}')"
+            class="btn btn--icon-sm" aria-label="Project website for ${escapeHtml(s.name)}" title="Official ${escapeHtml(s.name)} project website">
+            <span data-lucide="globe" class="icon-xs" aria-hidden="true"></span>
+          </a>
+        ` : ''}
+        ${s.url ? `
+          <a href="${s.url}" target="_blank" rel="noopener"
+            onclick="openExternalLink(event, '${s.url}')"
+            class="btn btn--icon-sm" aria-label="Open ${escapeHtml(s.name)} web UI" title="Open Web UI in browser">
+            <span data-lucide="external-link" class="icon-xs" aria-hidden="true"></span>
+          </a>
+        ` : ''}
+        ${(s.cwd || s.startCmd) ? `
+          <button type="button" onclick="openFolder('${s.id}', '${s.name.replace(/'/g, "\\'")}')" class="btn btn--icon-sm" aria-label="Open folder for ${escapeHtml(s.name)}" title="Open folder in File Explorer">
+            <span data-lucide="folder" class="icon-xs" aria-hidden="true"></span>
+          </button>
+        ` : ''}
+        <button type="button" onclick="openEditModal('${s.id}')" class="btn btn--icon-sm" aria-label="Edit ${escapeHtml(s.name)}" title="Edit ${escapeHtml(s.name)} configuration">
+          <span data-lucide="sliders" class="icon-xs" aria-hidden="true"></span>
+        </button>
+        <button type="button" onclick="confirmDeleteService('${s.id}', '${s.name.replace(/'/g, "\\'")}')" class="btn btn--icon-sm" aria-label="Delete ${escapeHtml(s.name)}" title="Delete ${escapeHtml(s.name)} from dashboard">
+          <span data-lucide="trash-2" class="icon-xs" aria-hidden="true"></span>
+        </button>
+      `;
+    }
+
+    function renderServiceRow(s) {
+      const running = isRunning(s);
+      const meta = badgeMeta(s);
+      const endpointText = s.subtitle || (s.port ? `:${s.port}` : (s.url ? 'Web App' : 'Desktop'));
+      return `
+        <tr class="svc-row glass-card" draggable="false" ondragstart="dragStart(event, '${s.id}')" ondragend="dragEnd(event)" ondragover="cardDragOver(event)" ondrop="dropOnCard(event, '${s.id}')">
+          <td>
+            <div class="ledger-name-cell">
+              ${buildLogoHtml(s)}
+              <div class="svc-name-wrap">
+                <h3 id="svc-name-${s.id}" class="svc-title">
+                  ${s.url ? `<a href="${s.url}" target="_blank" rel="noopener" onclick="openExternalLink(event, '${s.url}')">${escapeHtml(s.name)}</a>` : `<span>${escapeHtml(s.name)}</span>`}
+                  <button type="button" onclick="renameServicePrompt('${s.id}')" title="Rename application" aria-label="Rename ${escapeHtml(s.name)}" class="btn btn--icon-sm hover-reveal">
+                    <span data-lucide="pencil" class="icon-xs" aria-hidden="true"></span>
+                  </button>
+                </h3>
+              </div>
+            </div>
+          </td>
+          <td class="measure" style="font-size: var(--text-xs); color: var(--color-muted);">${escapeHtml(endpointText)}</td>
+          <td class="ledger-desc-cell">${s.description ? escapeHtml(s.description) : 'No description'}</td>
+          <td>
+            <div id="status-badge-${s.id}" data-state="${meta.key}" class="${meta.cls}">${meta.html}</div>
+          </td>
+          <td>
+            <div class="ledger-actions-cell">
+              <div id="toggle-wrap-${s.id}" data-running="${running ? '1' : '0'}">${toggleBtnHtml(s, running)}</div>
+              <button type="button" onclick="toggleFavorite('${s.id}')" class="btn btn--icon-sm ${s.favorite ? 'btn--fav-active' : ''}" aria-pressed="${Boolean(s.favorite)}" aria-label="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}" title="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}">
+                <span data-lucide="star" class="icon-xs" aria-hidden="true"></span>
+              </button>
+              ${buildSecondaryActions(s)}
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderServiceCard(s) {
+      const running = isRunning(s);
+      const meta = badgeMeta(s);
+      const logoHtml = buildLogoHtml(s);
+      const subLabel = s.subtitle || (s.tags && s.tags.includes('ha-addon') ? 'HA Add-on' : (s.port ? `Port ${s.port}` : (s.url ? 'Web App' : 'Desktop CLI / GUI')));
 
       return `
-        <div class="glass-card rounded-xl p-4 flex flex-col justify-between transition-[border-color,box-shadow] duration-200 group"
+        <article class="svc-card glass-card"
           draggable="false" ondragstart="dragStart(event, '${s.id}')" ondragend="dragEnd(event)"
           ondragover="cardDragOver(event)" ondrop="dropOnCard(event, '${s.id}')">
-          
-          <!-- Top Row: Icon, Titles & Status Badge -->
+
           <div>
-            <div class="flex items-start justify-between gap-3 mb-2.5">
-              <div class="flex items-center gap-3">
+            <div class="svc-head">
+              <div class="svc-identity">
                 ${logoHtml}
-                <div>
-                  <h3 id="svc-name-${s.id}" class="text-sm font-bold text-white group-hover:text-brand-300 transition-colors flex items-center gap-1.5">
+                <div class="svc-name-wrap">
+                  <h3 id="svc-name-${s.id}" class="svc-title">
                     ${s.url ? `
-                      <a href="${s.url}" target="_blank" rel="noopener" onclick="openExternalLink(event, '${s.url}')" class="hover:text-brand-300 hover:underline transition-colors" title="Open ${s.name} in browser">
-                        <span>${s.name}</span>
+                      <a href="${s.url}" target="_blank" rel="noopener" onclick="openExternalLink(event, '${s.url}')" title="Open ${escapeHtml(s.name)} in browser">
+                        <span>${escapeHtml(s.name)}</span>
                       </a>
-                    ` : `<span>${s.name}</span>`}
-                    <button onclick="renameServicePrompt('${s.id}')" title="Rename application" class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-slate-500 hover:text-brand-300 transition-all">
-                      <i data-lucide="pencil" class="w-3 h-3 pointer-events-none"></i>
+                    ` : `<span>${escapeHtml(s.name)}</span>`}
+                    <button type="button" onclick="renameServicePrompt('${s.id}')" title="Rename application" aria-label="Rename ${escapeHtml(s.name)}" class="btn btn--icon-sm hover-reveal">
+                      <span data-lucide="pencil" class="icon-xs" aria-hidden="true"></span>
                     </button>
                   </h3>
-                  <div class="text-[11px] font-mono text-slate-400 flex items-center gap-1.5 flex-wrap">
-                    <span>${s.subtitle || (s.tags && s.tags.includes('ha-addon') ? 'HA Add-on' : (s.port ? `Port ${s.port}` : (s.url ? 'Web App' : 'Desktop CLI / GUI')))}</span>
-                    ${s.tags && s.tags.includes('ha-addon') && s.port && s.port !== 8123 ? `<span class="text-slate-600">•</span><span>Port ${s.port}</span>` : ''}
+                  <div class="svc-sub">
+                    <span class="${s.port ? 'measure' : ''}">${escapeHtml(subLabel)}</span>
+                    ${s.tags && s.tags.includes('ha-addon') && s.port && s.port !== 8123 ? `<span class="measure">Port ${s.port}</span>` : ''}
                   </div>
                 </div>
               </div>
 
-              <!-- Favorite toggle per service (saved to the Favorites tab) -->
-              <button
-                onclick="toggleFavorite('${s.id}')"
-                class="p-1 rounded ${s.favorite ? 'text-amber-400 bg-amber-500/20 border border-amber-500/30' : 'text-slate-500 hover:text-amber-400 hover:bg-surface-700 border border-transparent'} transition-colors"
-                title="${s.favorite ? 'Înlătură din Favoriete' : 'Adaugă în Favoriete'}"
-                aria-pressed="${Boolean(s.favorite)}"
-              >
-                <i data-lucide="star" class="w-4 h-4"></i>
-              </button>
-
-              <!-- Status Badge -->
-              <div id="status-badge-${s.id}" data-state="${meta.key}" class="${meta.cls}">
-                ${meta.html}
+              <div class="svc-status-group">
+                <button
+                  type="button"
+                  onclick="toggleFavorite('${s.id}')"
+                  class="btn btn--icon-sm ${s.favorite ? 'btn--fav-active' : ''}"
+                  title="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}"
+                  aria-label="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}"
+                  aria-pressed="${Boolean(s.favorite)}"
+                >
+                  <span data-lucide="star" class="icon-xs" aria-hidden="true"></span>
+                </button>
+                <div id="status-badge-${s.id}" data-state="${meta.key}" class="${meta.cls}">
+                  ${meta.html}
+                </div>
               </div>
             </div>
 
-            <!-- Description with quick inline edit -->
-            <div class="relative group/desc mb-3 min-h-[32px] text-xs">
-              <div id="desc-view-${s.id}" class="flex items-start justify-between gap-1">
-                <p id="desc-text-${s.id}" 
-                   class="line-clamp-2 cursor-pointer transition-colors flex-1 ${s.description ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-brand-300 italic flex items-center gap-1.5 py-0.5'}"
+            <!-- Inline Editable Description -->
+            <div class="svc-desc-wrap">
+              <div id="desc-view-${s.id}" class="svc-desc-row">
+                <p id="desc-text-${s.id}"
+                   class="svc-desc-text ${s.description ? '' : 'svc-desc-text--empty'}"
                    onclick="event.stopPropagation(); quickEditDescription('${s.id}')"
                    title="Click to edit description inline">
-                  ${s.description ? escapeHtml(s.description) : '<i data-lucide="plus" class="w-3.5 h-3.5 text-slate-500 inline"></i><span>Add description...</span>'}
+                  ${s.description ? escapeHtml(s.description) : 'Add description…'}
                 </p>
-                <button type="button" onclick="event.stopPropagation(); quickEditDescription('${s.id}')" title="Quick edit description"
-                  class="opacity-0 group-hover/desc:opacity-100 p-0.5 text-slate-500 hover:text-brand-300 rounded transition-all flex-shrink-0">
-                  <i data-lucide="pencil" class="w-3 h-3 pointer-events-none"></i>
+                <button type="button" onclick="event.stopPropagation(); quickEditDescription('${s.id}')" title="Quick edit description" aria-label="Edit description" class="btn btn--icon-sm hover-reveal">
+                  <span data-lucide="pencil" class="icon-xs" aria-hidden="true"></span>
                 </button>
               </div>
-              <div id="desc-edit-${s.id}" class="hidden space-y-1.5 pt-0.5" onclick="event.stopPropagation()">
-                <textarea id="desc-input-${s.id}" rows="2"
-                  class="w-full bg-surface-900 border border-brand-500 rounded-lg p-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-brand-400 resize-none leading-relaxed"
-                  placeholder="Enter app description..."></textarea>
-                <div class="flex items-center justify-end gap-1.5">
-                  <button type="button" onclick="event.stopPropagation(); cancelQuickEditDescription('${s.id}')"
-                    class="px-2 py-0.5 rounded text-[11px] bg-surface-800 text-slate-400 hover:text-white transition-colors">
-                    Cancel
-                  </button>
-                  <button type="button" onclick="event.stopPropagation(); saveQuickEditDescription('${s.id}')"
-                    class="px-2.5 py-0.5 rounded text-[11px] bg-brand-600 hover:bg-brand-500 text-white font-medium flex items-center gap-1 transition-colors">
-                    <i data-lucide="check" class="w-3 h-3 pointer-events-none"></i> Save
-                  </button>
+              <div id="desc-edit-${s.id}" class="hidden" onclick="event.stopPropagation()">
+                <textarea id="desc-input-${s.id}" rows="2" class="textarea" placeholder="Enter app description…"></textarea>
+                <div class="modal-foot" style="padding-top: var(--space-xs); border-top: 0;">
+                  <button type="button" onclick="event.stopPropagation(); cancelQuickEditDescription('${s.id}')" class="btn btn--sm btn--quiet">Cancel</button>
+                  <button type="button" onclick="event.stopPropagation(); saveQuickEditDescription('${s.id}')" class="btn btn--sm btn--primary">Save</button>
                 </div>
               </div>
             </div>
 
             <!-- Tags -->
-            <div class="flex flex-wrap gap-1.5 mb-4">
-              ${(s.tags || []).map(t => {
-                const isTagActive = activeTag && t.toLowerCase() === activeTag.toLowerCase();
-                return `
-                  <button
-                    type="button"
-                    data-tag="${escapeHtml(t)}"
-                    onclick="event.stopPropagation(); openTagView(this.dataset.tag)"
-                    title="View all items tagged '${escapeHtml(t)}'"
-                    class="px-2 py-0.5 rounded text-[10px] font-mono border transition-colors cursor-pointer ${isTagActive
-                      ? 'bg-brand-500/25 text-brand-300 border-brand-500/50 font-semibold'
-                      : 'bg-surface-800/80 text-slate-300 border-slate-700/50 hover:bg-brand-500/15 hover:text-brand-300 hover:border-brand-500/40'}"
-                  >
-                    ${escapeHtml(t)}
-                  </button>
-                `;
-              }).join('')}
-            </div>
+            ${(s.tags && s.tags.length) ? `
+              <div class="svc-tags">
+                ${s.tags.map(t => {
+                  const isTagActive = activeTag && t.toLowerCase() === activeTag.toLowerCase();
+                  return `
+                    <button
+                      type="button"
+                      data-tag="${escapeHtml(t)}"
+                      onclick="event.stopPropagation(); openTagView(this.dataset.tag)"
+                      title="View all items tagged '${escapeHtml(t)}'"
+                      class="tag-btn ${isTagActive ? 'is-active' : ''}"
+                    >${escapeHtml(t)}</button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
           </div>
 
-          <!-- Card Actions Footer -->
-          <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-800/80">
-            <div class="flex items-center gap-1.5" id="toggle-wrap-${s.id}" data-running="${running ? '1' : '0'}">
-                ${toggleBtnHtml(s, running)}
+          <div class="svc-footer">
+            <div id="toggle-wrap-${s.id}" data-running="${running ? '1' : '0'}">
+              ${toggleBtnHtml(s, running)}
             </div>
-
-            <!-- Secondary Actions: Drag handle, Console, Open Web UI / Explorer, Edit, Delete -->
-            <div class="flex items-center gap-1">
-              ${s.hidden ? `
-                <button
-                  onclick="openConsole('${s.id}')"
-                  class="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-surface-700 transition-colors"
-                  title="View captured console output"
-                >
-                  <i data-lucide="terminal" class="w-4 h-4"></i>
-                </button>
-              ` : ''}
-              <span draggable="true" ondragstart="handleDragStart(event, '${s.id}')" ondragend="dragEnd(event)"
-                title="Drag to move into another category"
-                class="p-1.5 text-slate-500 hover:text-white rounded-md hover:bg-surface-700 transition-colors cursor-grab active:cursor-grabbing">
-                <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
-              </span>
-              ${(s.projectUrl || s.project || s.site) ? `
-                <a 
-                  href="${s.projectUrl || s.project || s.site}" 
-                  target="_blank" 
-                  rel="noopener" 
-                  onclick="openExternalLink(event, '${s.projectUrl || s.project || s.site}')"
-                  class="p-1.5 text-slate-400 hover:text-brand-300 rounded-md hover:bg-surface-700 transition-colors"
-                  title="Official ${s.name} project website / repository"
-                >
-                  <i data-lucide="globe" class="w-4 h-4"></i>
-                </a>
-              ` : ''}
-              ${s.url ? `
-                <a 
-                  href="${s.url}" 
-                  target="_blank" 
-                  rel="noopener"
-                  onclick="openExternalLink(event, '${s.url}')"
-                  class="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-surface-700 transition-colors"
-                  title="Open Web UI in browser"
-                >
-                  <i data-lucide="external-link" class="w-4 h-4"></i>
-                </a>
-              ` : ''}
-
-              ${(s.cwd || s.startCmd) ? `
-                <button 
-                  onclick="openFolder('${s.id}', '${s.name.replace(/'/g, "\\'")}')" 
-                  class="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-surface-700 transition-colors"
-                  title="Open folder in File Explorer"
-                >
-                  <i data-lucide="folder" class="w-4 h-4"></i>
-                </button>
-              ` : ''}
-
-              <!-- Edit Service Button -->
-              <button 
-                onclick="openEditModal('${s.id}')" 
-                class="p-1.5 text-slate-400 hover:text-brand-300 rounded-md hover:bg-surface-700 transition-colors"
-                title="Edit ${s.name} configuration (description, ports, command, tags...)"
-              >
-                <i data-lucide="sliders" class="w-4 h-4"></i>
-              </button>
-
-              <!-- Delete Service Bin Button -->
-              <button 
-                onclick="confirmDeleteService('${s.id}', '${s.name.replace(/'/g, "\\'")}')" 
-                class="p-1.5 text-slate-400 hover:text-rose-400 rounded-md hover:bg-rose-500/15 transition-colors"
-                title="Delete ${s.name} from dashboard"
-              >
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+            <div class="svc-actions">
+              ${buildSecondaryActions(s)}
             </div>
-
           </div>
-
-        </div>
+        </article>
       `;
     }
 
     // --- Action Handlers ---
-
     async function startService(id, name) {
       const svc = appConfig.services.find(s => s.id === id);
-      showToast(`Launching ${name}...`, 'info');
+      showToast(`Launching ${name}…`, 'info');
       try {
         const res = await fetch(`/api/services/${id}/start`, {
           method: 'POST',
@@ -1561,10 +1489,9 @@
         });
         const data = await res.json();
         if (data.success) {
-          showToast(`🚀 ${name} process spawned${svc && svc.url ? ' — opening UI when ready' : ''}`, 'success');
+          showToast(`${name} started${svc && svc.url ? ': opening UI when ready' : ''}`, 'success');
           sessionStarted[id] = true;
           paintToggle(id);
-          // Poll immediately then after 2s and 4s
           setTimeout(() => refreshStatus(false), 800);
           setTimeout(() => refreshStatus(false), 2500);
           setTimeout(() => refreshStatus(false), 5000);
@@ -1577,18 +1504,17 @@
     }
 
     async function stopService(id, name) {
-      showToast(`Stopping ${name}...`, 'info');
+      showToast(`Stopping ${name}…`, 'info');
       try {
         const res = await fetch(`/api/services/${id}/stop`, { method: 'POST' });
         const data = await res.json();
         if (data.success) {
-          showToast(`⏹️ ${data.message}`, 'success');
+          showToast(data.message, 'success');
           delete sessionStarted[id];
           paintToggle(id);
           setTimeout(() => refreshStatus(false), 1000);
           setTimeout(() => refreshStatus(false), 3000);
         } else {
-          // Nothing running server-side -> drop the session flag too
           if (/no active process/i.test(data.message || '')) {
             delete sessionStarted[id];
             paintToggle(id);
@@ -1599,13 +1525,14 @@
         showToast(`Failed to stop: ${err.message}`, 'error');
       }
     }
+
     // --- Captured console (hidden services) ---
     let consoleServiceId = null;
     let consoleTimer = null;
 
     function openConsole(id) {
       const svc = appConfig.services.find(s => s.id === id);
-      document.getElementById('consoleTitle').innerText = svc ? `Console — ${svc.name}` : 'Console';
+      document.getElementById('consoleTitle').innerText = svc ? `Console: ${svc.name}` : 'Console';
       document.getElementById('consoleModal').classList.remove('hidden');
       consoleServiceId = id;
       refreshConsoleLog();
@@ -1636,13 +1563,14 @@
       body.scrollTop = body.scrollHeight;
     }
 
-    async function openFolder(id, name) {      try {
+    async function openFolder(id, name) {
+      try {
         const res = await fetch(`/api/services/${id}/folder`, { method: 'POST' });
         const data = await res.json();
         if (data.success) {
           showToast(`Opened folder for ${name}`, 'info');
         } else {
-          showToast(`Folder not found`, 'error');
+          showToast('Folder not found', 'error');
         }
       } catch (err) {
         showToast(err.message, 'error');
@@ -1667,9 +1595,8 @@
       searchInput.focus();
     });
 
-    // Keyboard shortcut '/' to search, 'Esc' to clear
     window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement !== searchInput) {
+      if (e.key === '/' && document.activeElement !== searchInput && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
         e.preventDefault();
         searchInput.focus();
       } else if (e.key === 'Escape' && document.activeElement === searchInput) {
@@ -1692,21 +1619,9 @@
       if (!dialog || !modal) return;
 
       isYamlFullscreen = !isYamlFullscreen;
-      if (isYamlFullscreen) {
-        modal.classList.remove('p-2', 'sm:p-4');
-        modal.classList.add('p-0');
-        dialog.classList.remove('rounded-2xl', 'w-[96vw]', 'max-w-[1750px]', 'h-[94vh]');
-        dialog.classList.add('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none');
-        dialog.style.resize = 'none';
-        if (icon) icon.setAttribute('data-lucide', 'minimize-2');
-      } else {
-        modal.classList.add('p-2', 'sm:p-4');
-        modal.classList.remove('p-0');
-        dialog.classList.add('rounded-2xl', 'w-[96vw]', 'max-w-[1750px]', 'h-[94vh]');
-        dialog.classList.remove('w-screen', 'h-screen', 'max-w-none', 'max-h-none', 'rounded-none');
-        dialog.style.resize = 'both';
-        if (icon) icon.setAttribute('data-lucide', 'maximize-2');
-      }
+      dialog.classList.toggle('modal-panel--fullscreen', isYamlFullscreen);
+      modal.style.padding = isYamlFullscreen ? '0' : '';
+      if (icon) icon.setAttribute('data-lucide', isYamlFullscreen ? 'minimize-2' : 'maximize-2');
       lucide.createIcons();
     }
 
@@ -1740,7 +1655,7 @@
 
       if (errorBanner) errorBanner.classList.add('hidden');
       if (textarea) {
-        textarea.value = 'Loading configuration from server...';
+        textarea.value = 'Loading configuration from server…';
         textarea.style.fontSize = `${yamlFontSize}px`;
       }
       modal.classList.remove('hidden');
@@ -1774,7 +1689,8 @@
       const content = textarea.value;
 
       saveBtn.disabled = true;
-      saveBtn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Saving...</span>`;
+      saveBtn.setAttribute('aria-busy', 'true');
+      saveBtn.innerHTML = `<span data-lucide="loader-2" class="icon-xs is-spinning" aria-hidden="true"></span><span>Saving…</span>`;
       lucide.createIcons();
 
       if (errorBanner) errorBanner.classList.add('hidden');
@@ -1787,7 +1703,7 @@
         });
         const data = await res.json();
         if (data.success) {
-          showToast('Configuration saved and applied!', 'success');
+          showToast('Configuration saved and applied', 'success');
           closeYamlModal();
           await init();
         } else {
@@ -1805,7 +1721,8 @@
         showToast(`Failed to save: ${err.message}`, 'error');
       } finally {
         saveBtn.disabled = false;
-        saveBtn.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i><span>Save & Apply</span>`;
+        saveBtn.removeAttribute('aria-busy');
+        saveBtn.innerHTML = `<span data-lucide="save" class="icon-xs" aria-hidden="true"></span><span>Save &amp; Apply</span>`;
         lucide.createIcons();
       }
     }
@@ -1815,7 +1732,6 @@
       if (modal) modal.classList.add('hidden');
     }
 
-    // Keyboard support in Modals (Tab indent in YAML, Ctrl+S save, Esc close)
     document.addEventListener('keydown', (e) => {
       const modal = document.getElementById('yamlModal');
       if (modal && !modal.classList.contains('hidden')) {
@@ -1823,7 +1739,6 @@
           closeYamlModal();
           return;
         }
-
         if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
           e.preventDefault();
           saveYamlConfig();
@@ -1840,6 +1755,16 @@
         const addModal = document.getElementById('addModal');
         if (addModal && !addModal.classList.contains('hidden')) {
           closeAddModal();
+          return;
+        }
+        const deleteModal = document.getElementById('deleteModal');
+        if (deleteModal && !deleteModal.classList.contains('hidden')) {
+          closeDeleteModal();
+          return;
+        }
+        const consoleModal = document.getElementById('consoleModal');
+        if (consoleModal && !consoleModal.classList.contains('hidden')) {
+          closeConsole();
           return;
         }
       }
@@ -1863,34 +1788,23 @@
       yamlTextarea.addEventListener('select', updateYamlStats);
     }
 
-
     // --- Toast Notifications ---
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       const toast = document.createElement('div');
-      
-      const colors = {
-        'success': 'border-emerald-500/40 bg-surface-850 text-emerald-300',
-        'error': 'border-rose-500/40 bg-surface-850 text-rose-300',
-        'info': 'border-brand-500/40 bg-surface-850 text-slate-200'
-      };
-
-      toast.className = `p-3 rounded-xl border shadow-xl flex items-center gap-2.5 text-xs font-medium animate-in fade-in slide-in-from-bottom-5 duration-200 pointer-events-auto ${colors[type] || colors.info}`;
-      toast.innerHTML = `
-        <span class="flex-1">${message}</span>
-      `;
-
+      toast.className = `toast toast--${type}`;
+      toast.textContent = message;
       container.appendChild(toast);
       setTimeout(() => {
-        toast.classList.add('opacity-0', 'transition-opacity');
-        setTimeout(() => toast.remove(), 300);
-      }, 3500);
+        toast.classList.add('is-leaving');
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
     }
 
-    // --- Modal Logic ---
+    // --- Add Service Modal ---
     function openAddModal() {
       const catSelect = document.getElementById('addCategory');
-      catSelect.innerHTML = appConfig.categories.filter(c => c.id !== 'favorites').map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      catSelect.innerHTML = appConfig.categories.filter(c => c.id !== 'favorites').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       document.getElementById('addModal').classList.remove('hidden');
       lucide.createIcons();
     }
@@ -1933,14 +1847,14 @@
       }
     }
 
-    // --- Edit Service Modal & Handlers ---
+    // --- Edit Service Modal ---
     function openEditModal(serviceId) {
       const svc = appConfig.services.find(s => s.id === serviceId);
       if (!svc) return;
 
       const catSelect = document.getElementById('editCategory');
-      catSelect.innerHTML = appConfig.categories.filter(c => c.id !== 'favorites').map(c => 
-        `<option value="${c.id}" ${c.id === svc.category ? 'selected' : ''}>${c.name}</option>`
+      catSelect.innerHTML = appConfig.categories.filter(c => c.id !== 'favorites').map(c =>
+        `<option value="${c.id}" ${c.id === svc.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
       ).join('');
 
       document.getElementById('editServiceId').value = svc.id;
@@ -2086,7 +2000,7 @@
         if (data.success) {
           svc.description = newDesc;
           activeQuickEditDescId = null;
-          showToast(`📝 Updated description for ${svc.name}`, 'success');
+          showToast(`Updated description for ${svc.name}`, 'success');
           renderServices();
         } else {
           showToast(`Failed: ${data.message}`, 'error');
@@ -2096,7 +2010,7 @@
       }
     }
 
-    // --- Delete Service Modal & Handler ---
+    // --- Delete Service Modal ---
     let pendingDeleteServiceId = null;
     let pendingDeleteServiceName = '';
 
@@ -2113,12 +2027,8 @@
       const stackLabel = document.getElementById('deleteComposeStackPath');
       if (cbContainers) cbContainers.checked = false;
       if (cbCompose) cbCompose.checked = false;
-      if (dockerOpts) {
-        dockerOpts.classList.toggle('hidden', !isDockerSvc);
-      }
-      if (stackLabel && svc) {
-        stackLabel.innerText = `/compose/${svc.stack || svc.id}`;
-      }
+      if (dockerOpts) dockerOpts.classList.toggle('hidden', !isDockerSvc);
+      if (stackLabel && svc) stackLabel.innerText = `/compose/${svc.stack || svc.id}`;
 
       document.getElementById('deleteModal').classList.remove('hidden');
       lucide.createIcons();
@@ -2138,7 +2048,7 @@
       const deleteCompose = Boolean(document.getElementById('deleteComposeFolder')?.checked);
       closeDeleteModal();
 
-      showToast(`Removing ${name}...`, 'info');
+      showToast(`Removing ${name}…`, 'info');
       try {
         const res = await fetch(`/api/services/${id}/delete`, {
           method: 'POST',
@@ -2148,17 +2058,11 @@
         const data = await res.json();
         if (data.success) {
           const extras = [];
-          if (data.docker?.removedContainers?.length) {
-            extras.push(`${data.docker.removedContainers.length} container(s) removed`);
-          }
-          if (data.docker?.deletedComposePath) {
-            extras.push(`deleted ${data.docker.deletedComposePath}`);
-          }
+          if (data.docker?.removedContainers?.length) extras.push(`${data.docker.removedContainers.length} container(s) removed`);
+          if (data.docker?.deletedComposePath) extras.push(`deleted ${data.docker.deletedComposePath}`);
           const suffix = extras.length ? ` (${extras.join(', ')})` : '';
           showToast(`Removed ${name} from dashboard${suffix}`, 'success');
-          if (data.docker?.warnings?.length) {
-            showToast(data.docker.warnings.join('; '), 'info');
-          }
+          if (data.docker?.warnings?.length) showToast(data.docker.warnings.join('; '), 'info');
           await init();
         } else {
           showToast(`Failed: ${data.message}`, 'error');
@@ -2168,8 +2072,7 @@
       }
     }
 
-    // --- Drag & Drop: move service cards between categories ---
-    // Cards move ONLY via the grip handle (everything else stays selectable).
+    // --- Drag & Drop ---
     let draggedServiceId = null;
 
     function handleDragStart(e, serviceId) {
@@ -2205,7 +2108,6 @@
     function gridDragOver(e) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      // Card-level handler shows its own indicator; don't highlight the whole grid then.
       if (e.target && e.target.closest && e.target.closest('.glass-card')) return;
       e.currentTarget.classList.add('drag-over');
     }
@@ -2226,7 +2128,6 @@
 
     async function dropOnCategory(e, targetCatId) {
       e.preventDefault();
-      // A card handled this drop already (reorder) — ignore the grid-level handler.
       if (e.target && e.target.closest && e.target.closest('.glass-card') && draggedServiceId) return;
       if (targetCatId === '__active' || targetCatId === 'all') {
         showToast('Pick a real category tab to place it', 'info');
@@ -2248,7 +2149,7 @@
         const data = await res.json();
         if (data.success) {
           svc.category = targetCatId;
-          showToast(`📦 ${svc.name} → ${targetCat ? targetCat.name : targetCatId}`, 'success');
+          showToast(`Moved ${svc.name} to ${targetCat ? targetCat.name : targetCatId}`, 'success');
           renderCategoryTabs();
           renderServices();
         } else {
@@ -2284,7 +2185,6 @@
       const target = appConfig.services.find(s => s.id === targetId);
       if (!svc || !target) return;
       if (svc.category !== target.category) {
-        // Cross-category drop on a card: same as dropping on its grid (append at end).
         try {
           const res = await fetch(`/api/services/${serviceId}/move`, {
             method: 'POST',
@@ -2295,7 +2195,7 @@
           if (data.success) {
             svc.category = target.category;
             const tc = appConfig.categories.find(c => c.id === target.category);
-            showToast(`📦 ${svc.name} → ${tc ? tc.name : target.category}`, 'success');
+            showToast(`Moved ${svc.name} to ${tc ? tc.name : target.category}`, 'success');
             renderCategoryTabs();
             renderServices();
           } else {
@@ -2308,14 +2208,12 @@
         }
         return;
       }
-      // Same category: reorder around the target card.
       const card = e.currentTarget;
       const rect = card ? card.getBoundingClientRect() : null;
       const before = rect ? (e.clientY - rect.top) < rect.height / 2 : true;
       const ids = appConfig.services.filter(s => s.category === svc.category).map(s => s.id).filter(id => id !== serviceId);
       const at = ids.indexOf(targetId) + (before ? 0 : 1);
       ids.splice(at, 0, serviceId);
-      // Apply locally, keeping every other service exactly where it was.
       const byId = new Map(appConfig.services.map(s => [s.id, s]));
       const slots = [];
       appConfig.services.forEach((s, i) => { if (s.category === svc.category) slots.push(i); });
@@ -2328,7 +2226,7 @@
         });
         const data = await res.json();
         if (data.success) {
-          showToast(`↕️ ${svc.name} moved ${before ? 'before' : 'after'} ${target.name}`, 'success');
+          showToast(`Moved ${svc.name} ${before ? 'before' : 'after'} ${target.name}`, 'success');
         } else {
           showToast(`Failed: ${data.message}`, 'error');
         }
@@ -2375,7 +2273,7 @@
           });
           const data = await res.json();
           if (data.success) {
-            showToast(`✏️ Renamed to ${data.category.name}`, 'success');
+            showToast(`Renamed to ${data.category.name}`, 'success');
             closeCategoryModal();
             await init();
           } else {
@@ -2390,7 +2288,7 @@
         });
         const data = await res.json();
         if (data.success) {
-          showToast(`📁 Added category ${data.category.name}`, 'success');
+          showToast(`Added category ${data.category.name}`, 'success');
           closeCategoryModal();
           document.getElementById('addCategoryName').value = '';
           document.getElementById('addCategoryDescription').value = '';
@@ -2418,7 +2316,7 @@
       const others = appConfig.categories.filter(c => c.id !== catId);
       if (inCat.length > 0) {
         moveWrap.classList.remove('hidden');
-        moveSelect.innerHTML = others.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        moveSelect.innerHTML = others.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       } else {
         moveWrap.classList.add('hidden');
         moveSelect.innerHTML = '';
@@ -2438,7 +2336,7 @@
       const cat = appConfig.categories.find(c => c.id === id);
       const moveTo = document.getElementById('deleteCategoryMoveTo').value || null;
       closeDeleteCategoryModal();
-      showToast(`Removing category ${cat ? cat.name : id}...`, 'info');
+      showToast(`Removing category ${cat ? cat.name : id}…`, 'info');
       try {
         const res = await fetch(`/api/categories/${id}/delete`, {
           method: 'POST',
@@ -2447,7 +2345,7 @@
         });
         const data = await res.json();
         if (data.success) {
-          showToast(`🗑️ Deleted category ${data.category.name}${data.moved ? ` (${data.moved} moved)` : ''}`, 'success');
+          showToast(`Deleted category ${data.category.name}${data.moved ? ` (${data.moved} moved)` : ''}`, 'success');
           if (currentFilter === id) currentFilter = 'all';
           await init();
         } else {
@@ -2458,11 +2356,10 @@
       }
     }
 
-    // --- Category tab reorder (drag tabs between each other) ---
+    // --- Category tab reorder ---
     let draggedCatId = null;
 
     function tabDragStart(e, catId) {
-      // Ignore when the drag starts on a service card (nested safety)
       draggedCatId = catId;
       e.dataTransfer.setData('application/x-nexuslauncher-category', catId);
       e.dataTransfer.effectAllowed = 'move';
@@ -2475,7 +2372,6 @@
       e.preventDefault();
       e.stopPropagation();
       e.currentTarget.classList.remove('drag-over');
-      // Service card dropped on tab -> move service (or favorite if dropped on Favorites)
       const svcData = e.dataTransfer.getData('application/x-nexuslauncher-service') || e.dataTransfer.getData('application/x-nexuslaunchpad-service') || e.dataTransfer.getData('application/x-nexushub-service');
       if (svcData || draggedServiceId) {
         if (targetCatId === 'favorites') {
@@ -2487,7 +2383,6 @@
         }
         return dropOnCategory(e, targetCatId);
       }
-      // Category tab dropped on tab -> reorder
       const srcId = e.dataTransfer.getData('application/x-nexuslauncher-category') || e.dataTransfer.getData('application/x-nexuslaunchpad-category') || e.dataTransfer.getData('application/x-nexushub-category') || draggedCatId;
       draggedCatId = null;
       if (!srcId || srcId === targetCatId || srcId === 'favorites' || targetCatId === 'favorites') return;
@@ -2508,7 +2403,7 @@
         });
         const data = await res.json();
         if (data.success) {
-          showToast('📑 Tab order saved', 'success');
+          showToast('Tab order saved', 'success');
         } else {
           showToast(`Failed: ${data.message}`, 'error');
           await init();
@@ -2528,7 +2423,9 @@
       input.type = 'text';
       input.value = svc.name;
       input.maxLength = 60;
-      input.className = 'bg-surface-900 border border-brand-500 rounded px-1.5 py-0.5 text-sm text-white focus:outline-none w-40';
+      input.className = 'input';
+      input.style.height = '28px';
+      input.style.width = '180px';
       input.onclick = (e) => e.stopPropagation();
       h3.replaceWith(input);
       input.focus();
@@ -2548,7 +2445,7 @@
             const data = await res.json();
             if (data.success) {
               svc.name = data.service.name;
-              showToast(`✏️ Renamed to ${svc.name}`, 'success');
+              showToast(`Renamed to ${svc.name}`, 'success');
             } else {
               showToast(`Failed: ${data.message}`, 'error');
             }
@@ -2565,7 +2462,6 @@
       input.addEventListener('blur', () => commit(true));
     }
 
-    // Start on DOM ready
     window.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
