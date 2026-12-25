@@ -1401,25 +1401,14 @@
                     </button>
                   </h3>
                   <div class="svc-sub">
-                    <span class="${s.port ? 'measure' : ''}">${escapeHtml(subLabel)}</span>
-                    ${s.tags && s.tags.includes('ha-addon') && s.port && s.port !== 8123 ? `<span class="measure">Port ${s.port}</span>` : ''}
+                    <div class="svc-sub-meta">
+                      <span class="${s.port ? 'measure' : ''}">${escapeHtml(subLabel)}</span>
+                      ${s.tags && s.tags.includes('ha-addon') && s.port && s.port !== 8123 ? `<span class="measure">Port ${s.port}</span>` : ''}
+                    </div>
+                    <div id="status-badge-${s.id}" data-state="${meta.key}" class="${meta.cls}">
+                      ${meta.html}
+                    </div>
                   </div>
-                </div>
-              </div>
-
-              <div class="svc-status-group">
-                <button
-                  type="button"
-                  onclick="toggleFavorite('${s.id}')"
-                  class="btn btn--icon-sm ${s.favorite ? 'btn--fav-active' : ''}"
-                  title="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}"
-                  aria-label="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}"
-                  aria-pressed="${Boolean(s.favorite)}"
-                >
-                  <span data-lucide="star" class="icon-xs" aria-hidden="true"></span>
-                </button>
-                <div id="status-badge-${s.id}" data-state="${meta.key}" class="${meta.cls}">
-                  ${meta.html}
                 </div>
               </div>
             </div>
@@ -1470,6 +1459,16 @@
               ${toggleBtnHtml(s, running)}
             </div>
             <div class="svc-actions">
+              <button
+                type="button"
+                onclick="toggleFavorite('${s.id}')"
+                class="btn btn--icon-sm ${s.favorite ? 'btn--fav-active' : ''}"
+                title="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}"
+                aria-label="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}"
+                aria-pressed="${Boolean(s.favorite)}"
+              >
+                <span data-lucide="star" class="icon-xs" aria-hidden="true"></span>
+              </button>
               ${buildSecondaryActions(s)}
             </div>
           </div>
