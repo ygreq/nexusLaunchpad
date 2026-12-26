@@ -4,6 +4,7 @@
 **Nexus Launcher** is an open-source, ultra-fast, single-engine dashboard and service manager. It provides a centralized command center to control, monitor, organize, and launch your applications across both **Windows desktop workstations** and **Docker homelab infrastructure**.
 
 ![Nexus Launcher Dashboard](assets/screenshot.png)
+<img width="1736" height="1195" alt="image" src="https://github.com/user-attachments/assets/0ed340a8-05f0-41fd-a8a0-24955fa10690" />
 
 ---
 
