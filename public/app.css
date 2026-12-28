@@ -401,6 +401,12 @@
   color: var(--color-ink);
   box-shadow: inset 0 -2px 0 0 var(--color-accent);
 }
+.cat-tab-wrap--collection {
+  border-style: dashed;
+}
+.cat-tab-wrap--collection.is-active {
+  border-style: solid;
+}
 
 .cat-tab {
   display: inline-flex;

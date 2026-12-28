@@ -390,6 +390,7 @@
             <input type="checkbox" id="editFavorite">
             <span>Add to Favorites (shows in the Favorites tab)</span>
           </label>
+          <div id="editCollectionsWrap"></div>
         </div>
 
         <div class="modal-foot">
@@ -494,6 +495,8 @@
           <label for="addCategoryIcon" class="field-label">Icon</label>
           <select id="addCategoryIcon" class="select">
             <option value="folder">Folder</option>
+            <option value="code-2">Code / My Apps</option>
+            <option value="bookmark">Bookmark / Collection</option>
             <option value="cpu">CPU / Inference</option>
             <option value="bot">Bot / Agent</option>
             <option value="building">Building</option>
@@ -501,6 +504,7 @@
             <option value="palette">Palette / Design</option>
             <option value="plug">Plug / MCP</option>
             <option value="star">Star</option>
+            <option value="heart">Heart</option>
             <option value="box">Box</option>
           </select>
         </div>
@@ -508,6 +512,13 @@
         <div class="field">
           <label for="addCategoryDescription" class="field-label">Description</label>
           <textarea id="addCategoryDescription" rows="2" placeholder="Short category summary…" class="textarea"></textarea>
+        </div>
+
+        <div id="addCategoryKindWrap" class="check-list" style="margin-bottom: var(--space-sm);">
+          <label class="check-row">
+            <input type="checkbox" id="addCategoryIsCollection">
+            <span>Collection tab (like Favorites - apps can belong to multiple collections)</span>
+          </label>
         </div>
 
         <div class="modal-foot">
@@ -536,7 +547,7 @@
 
       <div class="notice-box">
         <p>Remove <strong id="deleteCategoryName"></strong> (<span id="deleteCategoryCount" class="measure">0</span> services)?</p>
-        <p>The tab is removed from <code class="measure">config.yaml</code>. Your files and services are not deleted.</p>
+        <p id="deleteCategoryHint">The tab is removed from <code class="measure">config.yaml</code>. Your files and services are not deleted.</p>
       </div>
 
       <div id="deleteCategoryMoveWrap" class="field hidden">
@@ -1004,6 +1015,48 @@
       return true;
     }
 
+    function isCollection(cat) {
+      return Boolean(cat && cat.kind === 'collection');
+    }
+
+    function regularCategories() {
+      return appConfig.categories.filter(c => c.id !== 'favorites' && !isCollection(c));
+    }
+
+    function collectionCategories() {
+      return appConfig.categories.filter(c => isCollection(c));
+    }
+
+    function inCollection(svc, colId) {
+      return Array.isArray(svc && svc.collections) && svc.collections.includes(colId);
+    }
+
+    async function toggleCollection(serviceId, colId, forceMember) {
+      const svc = appConfig.services.find(s => s.id === serviceId);
+      const col = appConfig.categories.find(c => c.id === colId && isCollection(c));
+      if (!svc || !col) return;
+      const body = forceMember !== undefined ? { collection: colId, member: forceMember } : { collection: colId };
+      try {
+        const res = await fetch(`/api/services/${encodeURIComponent(serviceId)}/collection`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (data.collections && data.collections.length > 0) svc.collections = data.collections;
+          else delete svc.collections;
+          showToast(data.member ? `Added ${svc.name} to ${col.name}` : `Removed ${svc.name} from ${col.name}`, 'info');
+          renderCategoryTabs();
+          renderServices();
+        } else {
+          showToast(`Error: ${data.message}`, 'error');
+        }
+      } catch (err) {
+        showToast(`Error: ${err.message}`, 'error');
+      }
+    }
+
     async function toggleFavorite(id) {
       const svc = appConfig.services.find(s => s.id === id);
       if (!svc) return;
@@ -1091,25 +1144,31 @@
       `;
 
       appConfig.categories.filter(cat => cat.id !== 'favorites').forEach(cat => {
-        const count = appConfig.services.filter(s => s.category === cat.id).length;
+        const col = isCollection(cat);
+        const count = col
+          ? appConfig.services.filter(s => inCollection(s, cat.id)).length
+          : appConfig.services.filter(s => s.category === cat.id).length;
         const isActive = !activeTag && currentFilter === cat.id;
+        const title = col
+          ? 'Collection: drag to reorder, or drop a service card here to add it'
+          : 'Drag to reorder categories, or drop a service card here to move it';
         html += `
-          <span class="tab-drop-target cat-tab-wrap ${isActive ? 'is-active' : ''}"
+          <span class="tab-drop-target cat-tab-wrap ${isActive ? 'is-active' : ''} ${col ? 'cat-tab-wrap--collection' : ''}"
             data-category="${cat.id}"
             draggable="true" ondragstart="tabDragStart(event, '${cat.id}')" ondragend="dragEnd(event)"
             ondragover="tabDragOver(event)" ondragleave="tabDragLeave(event)" ondrop="tabDrop(event, '${cat.id}')"
-            title="Drag to reorder categories, or drop a service card here to move it"
+            title="${title}"
           >
             <span data-lucide="grip-vertical" class="icon-xs" aria-hidden="true"></span>
             <button type="button" onclick="filterCategory('${cat.id}')" class="cat-tab" data-category="${cat.id}">
-              <span data-lucide="${iconMap[cat.icon] || 'folder'}" class="icon-xs" aria-hidden="true"></span>
+              <span data-lucide="${iconMap[cat.icon] || (col ? 'bookmark' : 'folder')}" class="icon-xs" aria-hidden="true"></span>
               <span>${escapeHtml(cat.name)}</span>
               <span class="cat-count">${count}</span>
             </button>
-            <button type="button" onclick="openCategoryModal('${cat.id}')" title="Rename category" aria-label="Rename ${escapeHtml(cat.name)}" class="btn btn--icon-sm">
+            <button type="button" onclick="openCategoryModal('${cat.id}')" title="${col ? 'Edit collection' : 'Rename category'}" aria-label="Rename ${escapeHtml(cat.name)}" class="btn btn--icon-sm">
               <span data-lucide="pencil" class="icon-xs" aria-hidden="true"></span>
             </button>
-            <button type="button" onclick="confirmDeleteCategory('${cat.id}')" title="Delete category" aria-label="Delete ${escapeHtml(cat.name)}" class="btn btn--icon-sm">
+            <button type="button" onclick="confirmDeleteCategory('${cat.id}')" title="${col ? 'Delete collection' : 'Delete category'}" aria-label="Delete ${escapeHtml(cat.name)}" class="btn btn--icon-sm">
               <span data-lucide="x" class="icon-xs" aria-hidden="true"></span>
             </button>
           </span>
@@ -1224,7 +1283,7 @@
       }
 
       const categoriesToShow = currentFilter === 'all'
-        ? appConfig.categories.filter(c => c.id !== 'favorites')
+        ? regularCategories()
         : currentFilter === 'active'
           ? [{ id: '__active', name: 'Active Now', icon: 'activity', description: 'Running services across all categories' }]
           : currentFilter === 'stopped'
@@ -1237,15 +1296,38 @@
       let totalVisible = 0;
 
       categoriesToShow.forEach(cat => {
+        const col = isCollection(cat);
         const catServices = appConfig.services.filter(s => {
           if (cat.id === '__active') return isRunning(s) && matchesQuery(s);
           if (cat.id === '__stopped') return !isRunning(s) && matchesQuery(s);
           if (cat.id === '__favorites') return s.favorite && matchesQuery(s);
+          if (col) return inCollection(s, cat.id) && matchesQuery(s);
           if (s.category !== cat.id) return false;
           return matchesQuery(s);
         });
 
-        if (catServices.length === 0) return;
+        if (catServices.length === 0) {
+          if (col && currentFilter === cat.id && !query) {
+            totalVisible = -1;
+            html += `
+              <section class="category-section">
+                <div class="category-head">
+                  <div class="category-head-left">
+                    <h2 class="category-title">${escapeHtml(cat.name)}</h2>
+                    ${cat.description ? `<p class="category-desc">${escapeHtml(cat.description)}</p>` : ''}
+                  </div>
+                  <span class="category-tally">0 / 0 Active</span>
+                </div>
+                <div class="state-panel">
+                  <span data-lucide="${iconMap[cat.icon] || 'bookmark'}" class="icon-md" aria-hidden="true"></span>
+                  <h2>No services in ${escapeHtml(cat.name)} yet</h2>
+                  <p>Drag any service card onto the ${escapeHtml(cat.name)} tab, or check it inside Edit Service.</p>
+                </div>
+              </section>
+            `;
+          }
+          return;
+        }
         totalVisible += catServices.length;
 
         const catOnlineCount = catServices.filter(s => s.port && liveStatus[s.id]?.online).length;
@@ -1341,6 +1423,10 @@
       const running = isRunning(s);
       const meta = badgeMeta(s);
       const endpointText = s.subtitle || (s.port ? `:${s.port}` : (s.url ? 'Web App' : 'Desktop'));
+      const activeCol = collectionCategories().find(c => c.id === currentFilter);
+      const removeFromColBtn = activeCol
+        ? `<button type="button" onclick="toggleCollection('${s.id}', '${activeCol.id}', false)" class="btn btn--icon-sm" title="Remove from ${escapeHtml(activeCol.name)}" aria-label="Remove ${escapeHtml(s.name)} from ${escapeHtml(activeCol.name)}"><span data-lucide="bookmark-minus" class="icon-xs" aria-hidden="true"></span></button>`
+        : '';
       return `
         <tr class="svc-row glass-card" draggable="false" ondragstart="dragStart(event, '${s.id}')" ondragend="dragEnd(event)" ondragover="cardDragOver(event)" ondrop="dropOnCard(event, '${s.id}')">
           <td>
@@ -1367,6 +1453,7 @@
               <button type="button" onclick="toggleFavorite('${s.id}')" class="btn btn--icon-sm ${s.favorite ? 'btn--fav-active' : ''}" aria-pressed="${Boolean(s.favorite)}" aria-label="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}" title="${s.favorite ? 'Remove from Favorites' : 'Add to Favorites'}">
                 <span data-lucide="star" class="icon-xs" aria-hidden="true"></span>
               </button>
+              ${removeFromColBtn}
               ${buildSecondaryActions(s)}
             </div>
           </td>
@@ -1379,6 +1466,11 @@
       const meta = badgeMeta(s);
       const logoHtml = buildLogoHtml(s);
       const subLabel = s.subtitle || (s.tags && s.tags.includes('ha-addon') ? 'HA Add-on' : (s.port ? `Port ${s.port}` : (s.url ? 'Web App' : 'Desktop CLI / GUI')));
+
+      const activeCol = collectionCategories().find(c => c.id === currentFilter);
+      const removeFromColBtn = activeCol
+        ? `<button type="button" onclick="toggleCollection('${s.id}', '${activeCol.id}', false)" class="btn btn--icon-sm" title="Remove from ${escapeHtml(activeCol.name)}" aria-label="Remove ${escapeHtml(s.name)} from ${escapeHtml(activeCol.name)}"><span data-lucide="bookmark-minus" class="icon-xs" aria-hidden="true"></span></button>`
+        : '';
 
       return `
         <article class="svc-card glass-card"
@@ -1469,6 +1561,7 @@
               >
                 <span data-lucide="star" class="icon-xs" aria-hidden="true"></span>
               </button>
+              ${removeFromColBtn}
               ${buildSecondaryActions(s)}
             </div>
           </div>
@@ -1803,7 +1896,7 @@
     // --- Add Service Modal ---
     function openAddModal() {
       const catSelect = document.getElementById('addCategory');
-      catSelect.innerHTML = appConfig.categories.filter(c => c.id !== 'favorites').map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      catSelect.innerHTML = regularCategories().map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       document.getElementById('addModal').classList.remove('hidden');
       lucide.createIcons();
     }
@@ -1852,9 +1945,20 @@
       if (!svc) return;
 
       const catSelect = document.getElementById('editCategory');
-      catSelect.innerHTML = appConfig.categories.filter(c => c.id !== 'favorites').map(c =>
+      catSelect.innerHTML = regularCategories().map(c =>
         `<option value="${c.id}" ${c.id === svc.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
       ).join('');
+
+      const colsWrap = document.getElementById('editCollectionsWrap');
+      if (colsWrap) {
+        const cols = collectionCategories();
+        colsWrap.innerHTML = cols.map(c => `
+          <label class="check-row">
+            <input type="checkbox" class="edit-collection-cb" value="${escapeHtml(c.id)}" ${inCollection(svc, c.id) ? 'checked' : ''}>
+            <span>Add to ${escapeHtml(c.name)} (collection tab)</span>
+          </label>
+        `).join('');
+      }
 
       document.getElementById('editServiceId').value = svc.id;
       document.getElementById('editServiceIdLabel').innerText = svc.id;
@@ -1906,7 +2010,8 @@
         hidden: document.getElementById('editHidden').checked,
         autoOpen: document.getElementById('editAutoOpen').checked,
         exclusive: document.getElementById('editExclusive').checked,
-        favorite: document.getElementById('editFavorite').checked
+        favorite: document.getElementById('editFavorite').checked,
+        collections: Array.from(document.querySelectorAll('.edit-collection-cb:checked')).map(el => el.value)
       };
 
       try {
@@ -1922,7 +2027,9 @@
           const idx = appConfig.services.findIndex(s => s.id === id);
           if (idx !== -1) {
             appConfig.services[idx] = { ...appConfig.services[idx], ...data.service };
+            if (!data.service.collections) delete appConfig.services[idx].collections;
           }
+          renderCategoryTabs();
           renderServices();
         } else {
           showToast(`Failed: ${data.message}`, 'error');
@@ -2135,10 +2242,15 @@
       e.currentTarget.classList.remove('drag-over');
       const serviceId = e.dataTransfer.getData('text/plain') || draggedServiceId;
       if (!serviceId) return;
+      const targetCat = appConfig.categories.find(c => c.id === targetCatId);
+      if (isCollection(targetCat)) {
+        draggedServiceId = null;
+        await toggleCollection(serviceId, targetCatId, true);
+        return;
+      }
       const svc = appConfig.services.find(s => s.id === serviceId);
       if (!svc) return;
       if (svc.category === targetCatId) return;
-      const targetCat = appConfig.categories.find(c => c.id === targetCatId);
       try {
         const res = await fetch(`/api/services/${serviceId}/move`, {
           method: 'POST',
@@ -2180,6 +2292,10 @@
       document.querySelectorAll('.drag-over-card').forEach(el => el.classList.remove('drag-over-card', 'drag-before', 'drag-after'));
       const serviceId = e.dataTransfer.getData('text/plain') || draggedServiceId;
       if (!serviceId || serviceId === targetId) return;
+      if (isCollection(appConfig.categories.find(c => c.id === currentFilter))) {
+        draggedServiceId = null;
+        return;
+      }
       const svc = appConfig.services.find(s => s.id === serviceId);
       const target = appConfig.services.find(s => s.id === targetId);
       if (!svc || !target) return;
@@ -2242,11 +2358,18 @@
       const modal = document.getElementById('addCategoryModal');
       document.getElementById('editCategoryId').value = editId || '';
       const cat = editId ? appConfig.categories.find(c => c.id === editId) : null;
-      document.getElementById('categoryModalTitle').innerText = cat ? 'Rename Category' : 'Add New Category';
-      document.getElementById('categoryModalSubmit').innerText = cat ? 'Save Name' : 'Save Category';
+      const isCol = isCollection(cat);
+      document.getElementById('categoryModalTitle').innerText = cat ? (isCol ? 'Edit Collection' : 'Rename Category') : 'Add New Category';
+      document.getElementById('categoryModalSubmit').innerText = cat ? 'Save Changes' : 'Save Category';
       document.getElementById('addCategoryName').value = cat ? cat.name : '';
       document.getElementById('addCategoryIcon').value = cat ? cat.icon : 'folder';
       document.getElementById('addCategoryDescription').value = cat ? (cat.description || '') : '';
+      const kindWrap = document.getElementById('addCategoryKindWrap');
+      const kindCb = document.getElementById('addCategoryIsCollection');
+      if (kindWrap && kindCb) {
+        kindWrap.classList.toggle('hidden', Boolean(cat));
+        kindCb.checked = false;
+      }
       modal.classList.remove('hidden');
       lucide.createIcons();
       document.getElementById('addCategoryName').focus();
@@ -2280,10 +2403,11 @@
           }
           return;
         }
+        const isCol = Boolean(document.getElementById('addCategoryIsCollection')?.checked);
         const res = await fetch('/api/categories/add', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, icon, description })
+          body: JSON.stringify({ name, icon, description, ...(isCol ? { kind: 'collection' } : {}) })
         });
         const data = await res.json();
         if (data.success) {
@@ -2307,13 +2431,22 @@
       const cat = appConfig.categories.find(c => c.id === catId);
       if (!cat) return;
       pendingDeleteCatId = catId;
-      const inCat = appConfig.services.filter(s => s.category === catId);
+      const col = isCollection(cat);
+      const count = col
+        ? appConfig.services.filter(s => inCollection(s, catId)).length
+        : appConfig.services.filter(s => s.category === catId).length;
       document.getElementById('deleteCategoryName').innerText = cat.name;
-      document.getElementById('deleteCategoryCount').innerText = inCat.length;
+      document.getElementById('deleteCategoryCount').innerText = count;
+      const hint = document.getElementById('deleteCategoryHint');
+      if (hint) {
+        hint.innerHTML = col
+          ? 'This removes the collection tab only. All services stay in their primary category.'
+          : 'The tab is removed from <code class="measure">config.yaml</code>. Your files and services are not deleted.';
+      }
       const moveWrap = document.getElementById('deleteCategoryMoveWrap');
       const moveSelect = document.getElementById('deleteCategoryMoveTo');
-      const others = appConfig.categories.filter(c => c.id !== catId);
-      if (inCat.length > 0) {
+      const others = regularCategories().filter(c => c.id !== catId);
+      if (!col && count > 0) {
         moveWrap.classList.remove('hidden');
         moveSelect.innerHTML = others.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       } else {
@@ -2378,6 +2511,13 @@
           draggedServiceId = null;
           const svc = appConfig.services.find(s => s.id === serviceId);
           if (svc && !svc.favorite) await toggleFavorite(serviceId);
+          return;
+        }
+        const targetCat = appConfig.categories.find(c => c.id === targetCatId);
+        if (isCollection(targetCat)) {
+          const serviceId = svcData || draggedServiceId;
+          draggedServiceId = null;
+          await toggleCollection(serviceId, targetCatId, true);
           return;
         }
         return dropOnCategory(e, targetCatId);

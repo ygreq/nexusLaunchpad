@@ -905,6 +905,14 @@ const server = http.createServer(async (req, res) => {
       else delete service.favorite;
     }
 
+    if (body.collections !== undefined) {
+      const validIds = new Set(config.categories.filter((c) => c.kind === 'collection').map((c) => c.id));
+      const raw = Array.isArray(body.collections) ? body.collections : [];
+      const nextCols = [...new Set(raw.map((id) => String(id).trim()).filter((id) => id && validIds.has(id)))];
+      if (nextCols.length > 0) service.collections = nextCols;
+      else delete service.collections;
+    }
+
     if (body.provider !== undefined) {
       const prov = String(body.provider || '').trim();
       if (prov) service.provider = prov;
@@ -954,8 +962,12 @@ const server = http.createServer(async (req, res) => {
     if (!service) {
       return sendJson({ success: false, message: 'Service not found' }, 404);
     }
-    if (!body.category || !config.categories.find((c) => c.id === body.category)) {
+    const targetCat = body.category ? config.categories.find((c) => c.id === body.category) : null;
+    if (!targetCat) {
       return sendJson({ success: false, message: 'Target category not found' }, 404);
+    }
+    if (targetCat.kind === 'collection') {
+      return sendJson({ success: false, message: 'Cannot set a collection as the primary category' }, 400);
     }
 
     const from = service.category;
@@ -983,6 +995,37 @@ const server = http.createServer(async (req, res) => {
     saveConfig(config);
     console.log(`[NexusLauncher] ${service.favorite ? 'Favorited' : 'Unfavorited'} ${service.name} (${service.id})`);
     return sendJson({ success: true, favorite: Boolean(service.favorite), service });
+  }
+
+  // POST /api/services/:id/collection - add/remove/toggle membership in a collection tab
+  const colMatch = pathname.match(/^\/api\/services\/([^/]+)\/collection$/);
+  if (method === 'POST' && colMatch) {
+    const serviceId = decodeURIComponent(colMatch[1]);
+    const body = await getBody();
+    const config = loadConfig();
+    const service = config.services.find((s) => s.id === serviceId);
+
+    if (!service) {
+      return sendJson({ success: false, message: 'Service not found' }, 404);
+    }
+    const collectionId = String(body.collection || '').trim();
+    const cat = config.categories.find((c) => c.id === collectionId && c.kind === 'collection');
+    if (!cat) {
+      return sendJson({ success: false, message: 'Collection not found' }, 404);
+    }
+
+    const current = Array.isArray(service.collections) ? [...service.collections] : [];
+    const exists = current.includes(collectionId);
+    const nextMember = body.member !== undefined ? (body.member === true || body.member === 'true') : !exists;
+    let nextCols = current;
+    if (nextMember && !exists) nextCols.push(collectionId);
+    else if (!nextMember && exists) nextCols = current.filter((id) => id !== collectionId);
+
+    if (nextCols.length > 0) service.collections = nextCols;
+    else delete service.collections;
+    saveConfig(config);
+    console.log(`[NexusLauncher] ${nextMember ? 'Added' : 'Removed'} ${service.name} (${service.id}) ${nextMember ? 'to' : 'from'} collection ${cat.name} (${collectionId})`);
+    return sendJson({ success: true, member: nextMember, collections: service.collections || [], service });
   }
 
   // POST /api/services/order - persist drag&drop order within a category
@@ -1025,9 +1068,12 @@ const server = http.createServer(async (req, res) => {
     const category = {
       id,
       name: String(body.name).trim(),
-      icon: body.icon || 'folder',
+      icon: body.icon || (body.kind === 'collection' ? 'bookmark' : 'folder'),
       description: String(body.description || '').trim()
     };
+    if (body.kind === 'collection') {
+      category.kind = 'collection';
+    }
     config.categories.push(category);
     saveConfig(config);
     console.log(`[NexusLauncher] Added category: ${category.name} (${category.id})`);
@@ -1098,6 +1144,22 @@ const server = http.createServer(async (req, res) => {
 
     if (index === -1) {
       return sendJson({ success: false, message: 'Category not found' }, 404);
+    }
+
+    const targetCat = config.categories[index];
+    if (targetCat.kind === 'collection') {
+      let removedFrom = 0;
+      config.services.forEach((s) => {
+        if (Array.isArray(s.collections) && s.collections.includes(catId)) {
+          s.collections = s.collections.filter((id) => id !== catId);
+          if (s.collections.length === 0) delete s.collections;
+          removedFrom++;
+        }
+      });
+      const removed = config.categories.splice(index, 1)[0];
+      saveConfig(config);
+      console.log(`[NexusLauncher] Deleted collection: ${removed.name} (${removed.id}), removed from ${removedFrom} service(s)`);
+      return sendJson({ success: true, message: `Deleted collection ${removed.name}`, category: removed, removedFrom });
     }
 
     const inCat = config.services.filter((s) => s.category === catId);
