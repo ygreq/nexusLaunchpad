@@ -146,9 +146,9 @@ Each entry in the `services:` list accepts the following configuration propertie
 
 ---
 
-## ☕ Support
+## Support
 
-☕ **Free to use, but not free to maintain. Sponsorship helps keep the project healthy and growing:**
+**If this project helps you, consider supporting its maintenance:**
 
 <p>
   <a href="https://www.buymeacoffee.com/ygreq" target="_blank">
